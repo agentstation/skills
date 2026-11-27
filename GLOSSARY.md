@@ -35,4 +35,4 @@
 | strict mode | The technical-writing mode for procedures, runbooks, safety text, and controlled errors. | strict-mode | Approved | `technical-writing/SKILL.md` |
 | technical writing | Developer-facing prose that explains technical behavior or guides a technical task. | | Approved | `technical-writing/SKILL.md` |
 | technical-writing | The skill identifier for the AgentStation technical-writing system. | | Approved | `technical-writing/SKILL.md` |
-| codex-delegation | The skill that dispatches scoped Codex work through native host interfaces. | | Approved | `codex-delegation/SKILL.md` |
+| codex-delegation | The skill that runs computer use and browser use on Codex from Claude Code or Antigravity. | | Approved | `codex-delegation/SKILL.md` |

@@ -10,6 +10,9 @@ from pathlib import Path
 
 
 SKILL = Path(__file__).resolve().parents[1]
+MODEL = "gpt-6.2-sol"
+EFFORT_RULES = (("high", "Computer use or browser use"),
+                ("xhigh", "A long flow, an action that cannot be undone, or a retry"))
 
 
 def read(relative: str) -> str:
@@ -17,6 +20,33 @@ def read(relative: str) -> str:
 
 
 class DelegationContractTests(unittest.TestCase):
+    def test_skill_states_fixed_model_and_effort(self) -> None:
+        skill = read("SKILL.md")
+        for effort, task in EFFORT_RULES:
+            with self.subTest(effort=effort):
+                self.assertIn(f"| {task} | `{MODEL}` | `{effort}` |", skill)
+
+    def test_examples_use_fixed_model(self) -> None:
+        for document in SKILL.rglob("*.md"):
+            for model in re.findall(r"--model (\S+)", document.read_text(encoding="utf-8")):
+                with self.subTest(document=document.name):
+                    self.assertEqual(model, MODEL)
+
+    def test_retired_routing_is_absent(self) -> None:
+        for document in (*SKILL.rglob("*.md"), SKILL / "evals" / "evals.json"):
+            if document.name == "UPSTREAM.md":
+                continue
+            text = document.read_text(encoding="utf-8")
+            with self.subTest(document=document.name):
+                for retired in ("model-selection", "Ultracode"):
+                    self.assertNotIn(retired, text)
+
+    def test_description_limits_scope_to_computer_and_browser_use(self) -> None:
+        frontmatter = read("SKILL.md").split("---")[1]
+        self.assertIn("computer-use or browser-use task", frontmatter)
+        for excluded in ("code implementation", "investigation", "rescue", "code review"):
+            self.assertIn(excluded, frontmatter.split("Do not use for", 1)[1])
+
     def test_document_reference_links_resolve(self) -> None:
         for document in SKILL.rglob('*.md'):
             for target in re.findall(r'\]\(([^)]+)\)', document.read_text()):
@@ -42,7 +72,7 @@ class DelegationContractTests(unittest.TestCase):
                 operations.add(arguments[2])
                 self.assertEqual(arguments[arguments.index("--cwd") + 1], "/absolute/repository")
                 if arguments[2] == "task":
-                    self.assertEqual(arguments[arguments.index("--model") + 1], "gpt-6.1-sol")
+                    self.assertEqual(arguments[arguments.index("--model") + 1], MODEL)
                     self.assertEqual(arguments[arguments.index("--effort") + 1], "high")
                     self.assertIn("Read /absolute/task.txt first", arguments[-1])
         self.assertEqual(operations, {"task", "status", "result"})
@@ -54,6 +84,8 @@ class DelegationContractTests(unittest.TestCase):
         self.assertEqual(len({case['id'] for case in cases}), len(cases))
         self.assertEqual(len({case['prompt'] for case in cases}), len(cases))
         self.assertEqual({case['should_trigger'] for case in cases}, {True, False})
+        positive = {case['category'] for case in cases if case['should_trigger']}
+        self.assertTrue({'browser', 'computer', 'effort'} <= positive)
         for case in cases:
             with self.subTest(case=case['id']):
                 self.assertIsInstance(case['should_trigger'], bool)

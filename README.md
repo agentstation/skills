@@ -8,7 +8,7 @@ Reusable Agent Skills for Claude Code, Codex, and compatible hosts.
 |---|---|---|
 | `goago` | Runs and remediates the goago restriction-only Go linter. | [goago/README.md](goago/README.md) |
 | `use-modern-go` | Applies target-version modern Go guidance and active goago policy to Go changes and reviews. | [use-modern-go/README.md](use-modern-go/README.md) |
-| `codex-delegation` | Dispatches scoped Codex work through the native host interface. | [codex-delegation/README.md](codex-delegation/README.md) |
+| `codex-delegation` | Runs computer use and browser use on Codex from Claude Code or Antigravity. | [codex-delegation/README.md](codex-delegation/README.md) |
 | `autoreview` | Runs an isolated second-model code review at a pre-PR gate or a configured checkpoint. | [autoreview/README.md](autoreview/README.md) |
 | `pr` | Runs the local gate before a pull request in a repository with no remote pull-request CI. | [pr/README.md](pr/README.md) |
 | `plans` | Keeps a durable plan that owns one outcome, with a status ledger, verifiable task criteria, and autonomous execution. | [plans/README.md](plans/README.md) |
