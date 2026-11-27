@@ -2,7 +2,6 @@
 
 | Term | Definition | Avoid | Status | Evidence |
 |---|---|---|---|---|
-| `@earendil-works/pi-coding-agent` | The npm package that provides the Pi CLI used by autoreview. | | Approved | `autoreview/CONFIG.md` |
 | goago | The restriction-only Go linter that rejects selected legal Go constructs. | | Approved | `goago/SKILL.md` |
 | Agent Skill | A reusable directory of agent instructions with a `SKILL.md` entry point. | | Approved | `AGENTS.md` |
 | AgentStation | The organization that maintains this skills collection. | | Approved | `README.md` |
@@ -15,18 +14,15 @@
 | fail-before evidence | Proof that a check failed before the change that makes it pass. | | Approved | `plans/references/structure.md` |
 | findings ledger | The plan table that records discovered defects and routes each one to an owning task. | | Approved | `plans/references/structure.md` |
 | goal block | The paste-ready prompt inside a plan that starts autonomous execution. | goal prompt | Approved | `plans/references/execution.md` |
-| DeepSWE | The benchmark data used to rank default autoreview models. | | Approved | `autoreview/MODEL_SELECTION.md` |
+| DeepSWE | The benchmark data that model-selection uses to compare models. | | Approved | `model-selection/references/benchmark-evidence.md` |
 | developer mode | The technical-writing mode for developer collaboration and documentation. | developer-mode | Approved | `technical-writing/SKILL.md` |
 | formulaic style | Stock wording or structure that adds rhetoric without adding technical meaning. | | Approved | `technical-writing/references/formulaic-style.md` |
 | finding | One reported violation of a goago rule. | | Approved | `goago/SKILL.md` |
 | Go | The Go programming language and its standard toolchain. | Golang | Approved | `use-modern-go/SKILL.md` |
-| `cursor-agent` | The Cursor command-line executable that autoreview uses as a review harness. | | Approved | `autoreview/CONFIG.md` |
 | markup-aware | Describes extraction that distinguishes visible prose from protected elements and attributes in a markup document. | | Approved | `technical-writing/CONFIG.md` |
 | mechanical conformance | A result that confirms only the deterministic writing rules. | lint compliance | Approved | `technical-writing/references/conformance.md` |
 | Modern Go Guidelines CLI | The version-aware command that lists and explains modern Go forms. | | Approved | `use-modern-go/SKILL.md` |
 | multi-word noun | A noun group that contains more than one word and functions as one noun. | noun cluster | Approved | `technical-writing/references/asd-ste100.md` |
-| MCP | Model Context Protocol, which connects an AI application to external tools and data. | | Approved | `autoreview/SKILL.md` |
-| OpenCode | A coding-agent CLI that autoreview can use as an isolated review harness. | | Approved | `autoreview/SKILL.md` |
 | plans | The skill identifier for the AgentStation durable-plan system. | | Approved | `plans/SKILL.md` |
 | pr | The skill identifier for the AgentStation local pull-request gate. | | Approved | `pr/SKILL.md` |
 | pre-PR gate | The autoreview gate that runs before authors publish or update a pull request. | | Approved | `autoreview/SKILL.md` |

@@ -1,21 +1,13 @@
 # Autoreview maintenance
 
-- Upstream implementation: `openclaw/agent-skills`, `skills/autoreview`.
-- Record the imported upstream commit in `UPSTREAM.md`.
-- Sync upstream into a clean branch, then reapply and test the AgentStation
-  model policy and any accepted hardening patches.
-- Keep repository-specific criteria and named project profiles in their owning
-  repositories.
-- Invoke this helper with explicit criteria from those repositories.
-- Enforce the canonical sibling model-selection policy for reviewers and fallbacks.
-- Keep Fable coordinator-only, Astra specialist-only, and Haiku prohibited.
-- Check frontier eligibility before ranking candidates or installing harnesses.
-- Keep external adapters explicit and require concrete model identities.
-- Keep Opus 5.5 high as the default Claude-side code reviewer.
-- Keep built-in Claude effort at or below `high`.
-- Require conscious configuration for higher caps.
-- Keep the default automatic cadence at the substantive-code pre-PR gate.
-- Update `MODEL_SELECTION.md` whenever built-in scores or benchmark inputs
-  change.
-- Run the helper self-tests, Python tests, and repository skill validator after
-  every change.
+- Upstream: `openclaw/agent-skills`, path `skills/autoreview`.
+- Keep `scripts/upstream/autoreview` an exact copy of upstream. Record the
+  commit and SHA-256 in `UPSTREAM.md`.
+- Put local behavior in `scripts/wrapper/`. Do not patch the vendored helper.
+- Carry a divergence only when upstream lacks it and a test proves it. Record
+  each divergence in `UPSTREAM.md`.
+- Keep the reviewer table in `scripts/wrapper/reviewer.py` only.
+- Keep the default cadence at the pre-PR gate for code changes.
+- Keep repository-specific criteria in the repositories that own them.
+- After each change, run `python3 -m pytest -p no:cacheprovider -q` here and
+  `./scripts/validate-skills` from the repository root.
