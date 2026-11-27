@@ -14,7 +14,6 @@
 | fail-before evidence | Proof that a check failed before the change that makes it pass. | | Approved | `plans/references/structure.md` |
 | findings ledger | The plan table that records discovered defects and routes each one to an owning task. | | Approved | `plans/references/structure.md` |
 | goal block | The paste-ready prompt inside a plan that starts autonomous execution. | goal prompt | Approved | `plans/references/execution.md` |
-| DeepSWE | The benchmark data that model-selection uses to compare models. | | Approved | `model-selection/references/benchmark-evidence.md` |
 | developer mode | The technical-writing mode for developer collaboration and documentation. | developer-mode | Approved | `technical-writing/SKILL.md` |
 | formulaic style | Stock wording or structure that adds rhetoric without adding technical meaning. | | Approved | `technical-writing/references/formulaic-style.md` |
 | finding | One reported violation of a goago rule. | | Approved | `goago/SKILL.md` |
@@ -36,7 +35,4 @@
 | strict mode | The technical-writing mode for procedures, runbooks, safety text, and controlled errors. | strict-mode | Approved | `technical-writing/SKILL.md` |
 | technical writing | Developer-facing prose that explains technical behavior or guides a technical task. | | Approved | `technical-writing/SKILL.md` |
 | technical-writing | The skill identifier for the AgentStation technical-writing system. | | Approved | `technical-writing/SKILL.md` |
-| model-selection | The shared skill that owns model eligibility, role limits, and benchmark evidence. | | Approved | `model-selection/SKILL.md` |
 | codex-delegation | The skill that dispatches scoped Codex work through native host interfaces. | | Approved | `codex-delegation/SKILL.md` |
-| Pareto frontier | Model and effort pairs for which no compared pair has at most the same cost and at least the same intelligence, with one strict advantage. | | Approved | `model-selection/references/selection.md` |
-| Ultracode | The multi-agent feature required for Opus coordination or highly complex work under the owner policy. | | Approved | `model-selection/SKILL.md` |
