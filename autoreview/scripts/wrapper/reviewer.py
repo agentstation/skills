@@ -23,6 +23,9 @@ REVIEWER_BY_ENGINE = {
 CODEX_HOST_ENV = ("CODEX_SANDBOX", "CODEX_THREAD_ID")
 CODEX_HOST_ENGINE = "claude"
 OTHER_HOST_ENGINE = "codex"
+# Upstream defaults Codex to the "ultrafast" service tier, which costs more.
+# This layer keeps the standard tier unless the caller selects a tier.
+CODEX_SPEED = "default"
 REMOVED_ENGINES = frozenset({"copilot", "cursor", "cursor-agent", "droid", "opencode"})
 
 
@@ -63,3 +66,14 @@ def reviewer_arguments(
         if not (cli_global or cli_by_engine.get(engine) or env_global or env_by_engine.get(engine)):
             prefix += [f"--{option}", f"{engine}={value}"]
     return prefix, f"reviewer selection: {engine} ({source})"
+
+
+def codex_speed_default(env: Mapping[str, str], arguments: list[str]) -> str | None:
+    """Return the Codex speed to set when the caller selected no service tier."""
+    if env.get("AUTOREVIEW_CODEX_SPEED", "").strip():
+        return None
+    if "service_tier" in env.get("AUTOREVIEW_CODEX_CONFIG", ""):
+        return None
+    if any(token.split("=", 1)[0] == "--codex-speed" or "service_tier" in token for token in arguments):
+        return None
+    return CODEX_SPEED

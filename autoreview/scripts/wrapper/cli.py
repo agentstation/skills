@@ -12,7 +12,7 @@ from types import ModuleType
 
 from .config import CADENCES, load_automation
 from .gate import decide
-from .reviewer import reviewer_arguments
+from .reviewer import codex_speed_default, reviewer_arguments
 from .secret_scan import PromptSecretScan
 
 UPSTREAM_PATH = Path(__file__).resolve().parents[1] / "upstream" / "autoreview"
@@ -130,6 +130,9 @@ def main(argv: list[str]) -> int:
         if decision.base:
             suffix += ["--base", decision.base]
     print(selection, flush=True)
+    # The environment default applies only to a Codex reviewer and never fails another engine.
+    if speed := codex_speed_default(os.environ, passthrough):
+        os.environ["AUTOREVIEW_CODEX_SPEED"] = speed
     PromptSecretScan(upstream).install()
     sys.argv = [str(UPSTREAM_PATH), *prefix, *passthrough, *suffix]
     return upstream.sanitized_main()

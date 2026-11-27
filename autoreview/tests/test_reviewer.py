@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from wrapper.reviewer import reviewer_arguments
+from wrapper.reviewer import codex_speed_default, reviewer_arguments
 
 CODEX = ["--engine", "codex", "--model", "codex=gpt-6.2-sol", "--thinking", "codex=high"]
 CLAUDE = ["--engine", "claude", "--model", "claude=claude-opus-5-5", "--thinking", "claude=high"]
@@ -60,3 +60,21 @@ def test_engine_outside_table_uses_upstream_defaults(upstream, clean_env):
 def test_removed_engine_fails(upstream, clean_env, engine):
     with pytest.raises(SystemExit, match=f"engine '{engine}' was removed"):
         select(upstream, clean_env, engine=engine)
+
+
+def test_codex_speed_defaults_to_standard_tier():
+    assert codex_speed_default({}, ["--mode", "branch"]) == "default"
+
+
+@pytest.mark.parametrize(
+    ("env", "arguments"),
+    [
+        ({"AUTOREVIEW_CODEX_SPEED": "fast"}, []),
+        ({"AUTOREVIEW_CODEX_CONFIG": 'service_tier="flex"'}, []),
+        ({}, ["--codex-speed", "ultrafast"]),
+        ({}, ["--codex-speed=fast"]),
+        ({}, ["--codex-config", 'service_tier="fast"']),
+    ],
+)
+def test_caller_selected_codex_tier_wins(env, arguments):
+    assert codex_speed_default(env, arguments) is None
