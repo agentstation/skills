@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from conftest import commit, last_error_line, run_entry
-from wrapper.secret_scan import PromptSecretScan, digest
+from wrapper.secret_scan import PromptSecretScan, digest, without_diff_prefixes
 
 GIT = shutil.which("git")
 SENTINEL = "SCANNER-OUTPUT-SENTINEL"
@@ -32,7 +33,7 @@ def stub(directory: Path, name: str, body: str) -> Path:
 
 def fake_trufflehog(directory: Path, code: int, log: Path) -> None:
     stub(directory, "trufflehog",
-         f'echo "$@" > "{log}"\ncat "$2"/pass-*.txt >> "{log}"\n'
+         f'echo "$@" >> "{log}"\ncat "$2"/pass-*.txt >> "{log}"\n'
          f'echo {SENTINEL}\necho {SENTINEL} >&2\nexit {code}\n')
 
 
@@ -47,6 +48,7 @@ def test_clean_scan_clears_exact_prompts(upstream, repo, tmp_path, monkeypatch, 
     assert recorded.startswith("filesystem ")
     for flag in ("--results=verified,unknown", "--fail", "--fail-on-scan-errors", "--no-update"):
         assert flag in recorded
+    assert "--results=verified,unknown,unverified --include-detectors=privatekey" in recorded
     assert "first prompt" in recorded and "second prompt" in recorded
     output = capsys.readouterr()
     assert SENTINEL not in output.out + output.err
@@ -54,7 +56,7 @@ def test_clean_scan_clears_exact_prompts(upstream, repo, tmp_path, monkeypatch, 
 
 
 @pytest.mark.parametrize(("code", "message"), [
-    (183, "TruffleHog found verified or unknown credentials"),
+    (183, "TruffleHog found credentials or a private key"),
     (2, r"TruffleHog could not complete the credential scan \(exit 2\)"),
 ])
 def test_scanner_failures_fail_closed(upstream, repo, tmp_path, monkeypatch, capsys, git_dir, code, message):
@@ -101,3 +103,20 @@ def test_reviewer_never_starts_without_clean_scan(repo, clean_env, tmp_path, git
     assert not marker.exists()
     assert "TruffleHog" in last_error_line(result)
     assert SENTINEL not in result.stdout + result.stderr
+
+
+def test_diff_markers_are_removed_from_each_line():
+    assert without_diff_prefixes("+added\n-removed\n context\nplain\n") == "added\nremoved\ncontext\nplain\n"
+
+
+@pytest.mark.skipif(not (shutil.which("trufflehog") and shutil.which("openssl")), reason="needs trufflehog and openssl")
+@pytest.mark.parametrize("marker", ["", "+", "-"])
+def test_real_scanner_blocks_private_key_in_diff(upstream, repo, tmp_path, marker):
+    key = subprocess.run(
+        ["openssl", "genrsa", "2048"], capture_output=True, text=True, check=True,
+    ).stdout
+    prompt = "diff --git a/k.pem b/k.pem\n" + "".join(marker + line + "\n" for line in key.splitlines())
+    scan = PromptSecretScan(upstream)
+    with pytest.raises(SystemExit, match="TruffleHog found credentials or a private key"):
+        scan.scan(repo, [prompt])
+    assert not scan.cleared

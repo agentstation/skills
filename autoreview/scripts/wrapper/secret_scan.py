@@ -19,8 +19,25 @@ from types import ModuleType
 INSTALL_URL = "https://github.com/trufflesecurity/trufflehog#installation"
 FINDINGS_EXIT_CODE = 183
 TIMEOUT_SECONDS = 600
+COMMON_FLAGS = ("--fail", "--fail-on-scan-errors", "--no-update", "--no-color")
+# Each scan is a tuple of TruffleHog flags. The first scan uses all detectors.
+# A private key that TruffleHog cannot verify online is "unverified", so the
+# second scan blocks each private key that the detector can parse.
+SCANS = (
+    ("--results=verified,unknown",),
+    ("--results=verified,unknown,unverified", "--include-detectors=privatekey"),
+)
 PROXY_KEYS = ("ALL_PROXY", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
               "all_proxy", "http_proxy", "https_proxy", "no_proxy")
+
+
+def without_diff_prefixes(text: str) -> str:
+    """Remove the one-character diff marker from each line.
+
+    TruffleHog cannot parse a multiline key while each line starts with a
+    diff marker, so the scan also reads this copy.
+    """
+    return "\n".join(line[1:] if line[:1] in "+- " else line for line in text.split("\n"))
 
 
 def digest(text: str) -> str:
@@ -80,21 +97,21 @@ class PromptSecretScan:
         scratch = Path(tempfile.mkdtemp(prefix="autoreview-scan-", dir=self.upstream.safe_temp_root(repo)))
         try:
             for index, prompt in enumerate(prompts, start=1):
-                path = scratch / f"pass-{index}.txt"
-                path.write_text(prompt, encoding="utf-8")
-                path.chmod(0o600)
-            command = [
-                binary, "filesystem", str(scratch),
-                "--results=verified,unknown", "--fail", "--fail-on-scan-errors",
-                "--no-update", "--no-color",
-            ]
+                for name, text in ((f"pass-{index}.txt", prompt), (f"pass-{index}.plain.txt", without_diff_prefixes(prompt))):
+                    path = scratch / name
+                    path.write_text(text, encoding="utf-8")
+                    path.chmod(0o600)
             try:
-                # Discard scanner output: it can contain the credential.
-                result = subprocess.run(
-                    command, cwd=scratch, env=self.environment(repo),
-                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    timeout=TIMEOUT_SECONDS, check=False,
-                )
+                env = self.environment(repo)
+                for flags in SCANS:
+                    # Discard scanner output: it can contain the credential.
+                    result = subprocess.run(
+                        [binary, "filesystem", str(scratch), *flags, *COMMON_FLAGS], cwd=scratch, env=env,
+                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        timeout=TIMEOUT_SECONDS, check=False,
+                    )
+                    if result.returncode:
+                        break
             except subprocess.TimeoutExpired:
                 raise SystemExit(
                     f"autoreview: TruffleHog did not finish in {TIMEOUT_SECONDS} seconds; "
@@ -106,7 +123,7 @@ class PromptSecretScan:
             shutil.rmtree(scratch, ignore_errors=True)
         if result.returncode == FINDINGS_EXIT_CODE:
             raise SystemExit(
-                "TruffleHog found verified or unknown credentials in the reviewed changes. "
+                "TruffleHog found credentials or a private key in the reviewed changes. "
                 "Remove or rotate them, then rerun autoreview."
             )
         if result.returncode:
