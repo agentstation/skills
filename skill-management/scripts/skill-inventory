@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Report the installed global skills and the harness links. Read-only.
+
+Usage:
+  skill-inventory            Print the sources, the harness links, and the problems.
+  skill-inventory --json     Print the same data as JSON.
+
+The exit status is 0 when no problem exists, and 1 when one exists.
+Set AGENTS_HOME to use a directory other than ~/.agents.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+# A harness directory that receives skill links. A harness that reads the
+# canonical directory directly needs no entry here.
+HARNESS_SKILL_DIRS = {
+    "claude-code": ".claude/skills",
+    "antigravity": ".gemini/config/skills",
+}
+# Directories below the canonical directory that another program owns.
+FOREIGN_DIRS = {"synced"}
+
+
+def tilde(path: Path, home: Path) -> str:
+    try:
+        return "~/" + str(path.relative_to(home))
+    except ValueError:
+        return str(path)
+
+
+def read_lock(agents_home: Path) -> dict:
+    lock = agents_home / ".skill-lock.json"
+    if not lock.is_file():
+        return {}
+    data = json.loads(lock.read_text(encoding="utf-8"))
+    skills = data.get("skills")
+    return skills if isinstance(skills, dict) else {}
+
+
+def harness_state(directory: Path, canonical: Path, installed: set[str], home: Path) -> dict:
+    """Describe how one harness directory points at the canonical directory."""
+    shown = tilde(directory, home)
+    if not directory.exists() and not directory.is_symlink():
+        return {"path": shown, "mode": "absent", "problems": []}
+    if directory.is_symlink():
+        if directory.resolve() == canonical.resolve():
+            return {"path": shown, "mode": "directory-link", "problems": []}
+        return {"path": shown, "mode": "directory-link",
+                "problems": [f"{shown} is a link, but not to the canonical directory"]}
+    problems, linked = [], set()
+    for entry in sorted(directory.iterdir()):
+        if not entry.is_symlink():
+            continue
+        if not entry.exists():
+            problems.append(f"{shown}/{entry.name} is a broken link")
+        elif entry.resolve().parent == canonical.resolve():
+            linked.add(entry.name)
+    for name in sorted(installed - linked):
+        if not (directory / name).exists():
+            problems.append(f"{shown} has no link for {name}")
+    return {"path": shown, "mode": "skill-links", "problems": problems}
+
+
+def inventory(home: Path, agents_home: Path) -> dict:
+    canonical = agents_home / "skills"
+    lock = read_lock(agents_home)
+    on_disk = set()
+    if canonical.is_dir():
+        on_disk = {entry.name for entry in canonical.iterdir()
+                   if entry.is_dir() and not entry.name.startswith(".") and entry.name not in FOREIGN_DIRS}
+    sources: dict[str, list[str]] = {}
+    local = []
+    for name, record in sorted(lock.items()):
+        source = str(record.get("source", "unknown"))
+        if record.get("sourceType") == "local":
+            local.append(name)
+            source = "local: " + tilde(Path(source), home)
+        sources.setdefault(source, []).append(name)
+    problems = [f"{name} is in the canonical directory but not in the lock file"
+                for name in sorted(on_disk - set(lock))]
+    problems += [f"{name} is in the lock file but not in the canonical directory"
+                 for name in sorted(set(lock) - on_disk)]
+    harnesses = {}
+    for harness, relative in HARNESS_SKILL_DIRS.items():
+        state = harness_state(home / relative, canonical, on_disk, home)
+        harnesses[harness] = state
+        problems += state["problems"]
+    return {"canonical": tilde(canonical, home), "count": len(on_disk), "sources": sources,
+            "local": local, "harnesses": harnesses, "problems": problems}
+
+
+def main(argv: list[str]) -> int:
+    if any(argument in ("-h", "--help") for argument in argv):
+        print(__doc__.strip())
+        return 0
+    home = Path(os.environ.get("HOME") or Path.home())
+    agents_home = Path(os.environ.get("AGENTS_HOME") or home / ".agents")
+    try:
+        report = inventory(home, agents_home)
+    except (OSError, ValueError) as error:
+        print(f"skill-inventory: cannot read the skill state: {error}", file=sys.stderr)
+        return 2
+    if "--json" in argv:
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 1 if report["problems"] else 0
+    print(f"canonical: {report['canonical']} ({report['count']} skills)")
+    for source, names in sorted(report["sources"].items()):
+        print(f"source {source}: {', '.join(names)}")
+    for harness, state in report["harnesses"].items():
+        print(f"harness {harness}: {state['path']} ({state['mode']})")
+    for name in report["local"]:
+        print(f"note: {name} has a local source. `skills update` does not refresh it.")
+    for problem in report["problems"]:
+        print(f"problem: {problem}")
+    return 1 if report["problems"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
