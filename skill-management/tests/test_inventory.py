@@ -91,6 +91,14 @@ class InventoryTests(unittest.TestCase):
             with self.subTest(document=document.name):
                 self.assertIsNone(re.search(r"/(Users|home)/[a-z]", document.read_text(encoding="utf-8")))
 
+    def test_each_add_command_names_its_harnesses(self) -> None:
+        commands = re.findall(r"`(npx -y skills add [^`]*)`", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(commands), 3)
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIn(" -g ", command)
+                self.assertIn(" -a ", command)
+
     def test_bad_lock_file_exits_two(self) -> None:
         home = make_home(self.root)
         (home / ".agents" / ".skill-lock.json").write_text("not json", encoding="utf-8")

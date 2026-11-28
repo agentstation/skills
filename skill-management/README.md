@@ -11,7 +11,8 @@ install and the checks.
 ## Install
 
 ```bash
-npx skills add agentstation/skills --skill skill-management -g -a codex -a claude-code -y
+npx skills add agentstation/skills --skill skill-management -g \
+  -a codex -a claude-code -a antigravity -y
 ```
 
 ## Use
