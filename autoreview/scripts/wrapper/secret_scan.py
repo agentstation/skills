@@ -19,7 +19,9 @@ from types import ModuleType
 INSTALL_URL = "https://github.com/trufflesecurity/trufflehog#installation"
 FINDINGS_EXIT_CODE = 183
 TIMEOUT_SECONDS = 600
-COMMON_FLAGS = ("--fail", "--fail-on-scan-errors", "--no-update", "--no-color")
+# `--no-ignore-tag`: a `trufflehog:ignore` comment in reviewed source must not
+# waive the scan.
+COMMON_FLAGS = ("--fail", "--fail-on-scan-errors", "--no-update", "--no-color", "--no-ignore-tag")
 # Each scan is a tuple of TruffleHog flags. The first scan uses all detectors.
 # A private key that TruffleHog cannot verify online is "unverified", so the
 # second scan blocks each private key that the detector can parse.

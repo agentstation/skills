@@ -142,3 +142,15 @@ def test_real_scanner_blocks_committed_private_key(repo, clean_env, tmp_path, gi
     assert marker.exists() is not with_key
     if with_key:
         assert "TruffleHog found credentials or a private key" in last_error_line(result)
+
+
+@pytest.mark.skipif(not (shutil.which("trufflehog") and shutil.which("openssl")), reason="needs trufflehog and openssl")
+def test_real_scanner_ignores_suppression_comments_in_reviewed_source(upstream, repo):
+    key = subprocess.run(
+        ["openssl", "genrsa", "2048"], capture_output=True, text=True, check=True,
+    ).stdout
+    prompt = key.rstrip("\n") + "  # trufflehog:ignore\n"
+    scan = PromptSecretScan(upstream)
+    with pytest.raises(SystemExit, match="TruffleHog found credentials or a private key"):
+        scan.scan(repo, [prompt])
+    assert not scan.cleared

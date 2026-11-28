@@ -103,6 +103,9 @@ than N passes. Prefer a smaller change when the diff is too large.
 - Each private key in the diff stops the run, including a test fixture and a
   key on a removed line. No option turns this off. Remove the key from the
   reviewed range, then run again.
+- A `trufflehog:ignore` comment in reviewed source does not waive the scan.
+- The scan finds credentials with a known format. It does not find a plain
+  password literal, so do not put one in the reviewed range.
 - On a Codex host, the Claude reviewer needs network access and a writable
   temporary directory. A read-only Codex sandbox cannot start it.
 - The reviewer runs in an empty temporary workspace. The helper turns off
