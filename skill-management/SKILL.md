@@ -1,0 +1,103 @@
+---
+name: skill-management
+description: Explain and change the global Agent Skills setup that all harnesses share. Use when the user asks which skills are installed, where a skill comes from, or how the harness links work. Also use before you add, update, remove, or edit a global skill, and when a harness does not find a skill. Do not use to write the content of a new skill or to manage skills that one project owns.
+compatibility: Requires Node.js with npx for the skills CLI, and Python 3.10 or later for the inventory script.
+---
+
+# Skill management
+
+All harnesses share one copy of each global skill. The `skills` CLI owns that
+copy and the links. Do not copy a skill into a harness directory by hand.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `~/.agents/skills/<name>/` | The canonical copy of each global skill. |
+| `~/.agents/.skill-lock.json` | The source and the installed commit of each skill. The CLI writes it. |
+| `~/.agents/AGENTS.md` | The global instructions. They are not a skill. |
+| `~/.agents/skills/synced/` | Skills that a desktop application syncs. The CLI does not own them. |
+
+A harness gets the skills in one of three modes:
+
+| Mode | Example | Effect |
+|---|---|---|
+| Direct read | Codex reads `~/.agents/skills`. | No link is necessary. |
+| Directory link | `~/.claude/skills` links to `~/.agents/skills`. | Each new skill appears with no further step. |
+| Skill links | `~/.gemini/config/skills/<name>` links to `~/.agents/skills/<name>`. | The CLI adds one link for each skill. |
+
+The global instructions use the same idea. A harness file such as
+`~/.codex/AGENTS.md` links to `~/.agents/AGENTS.md`, or imports it.
+
+## Read the current state
+
+Do not answer from memory. Run the inventory script in this skill directory:
+
+```bash
+scripts/skill-inventory
+```
+
+It prints each source with its skills, the link mode of each harness, and each
+problem. It changes nothing. Exit status `1` means that a problem exists.
+`npx -y skills ls -g` gives the CLI view of the same state.
+
+## Change the skills
+
+Run each command with `-g`. Without it, the CLI can install into the current
+project.
+
+| Task | Command |
+|---|---|
+| Add a skill | `npx -y skills add <owner>/<repo> --skill <name> -g -y` |
+| Add all skills of a source | `npx -y skills add <owner>/<repo> -g -y` |
+| Update all skills | `npx -y skills update -g -y` |
+| Update one skill | `npx -y skills update <name> -g -y` |
+| Remove a skill | `npx -y skills remove <name> -g -y` |
+| Refresh a skill with a local source | `npx -y skills add <path> -g -y` |
+
+- Add `-a <agent>` to `add` to select the harnesses that get links. Without
+  it, the CLI uses the last selection.
+- `update` does not refresh a skill that has a local source. Add it again
+  from its path.
+- An update replaces the canonical copy with the latest commit of the source.
+  Read the upstream changes first when a skill controls a gate or a tool.
+- A skill from a third party can contain instructions and scripts. Read a new
+  skill before you add it.
+
+Run the inventory script after each change. It must report no problem.
+
+## Keep the CLI current
+
+`npx` runs the `skills` CLI from a cache, so no global install is necessary.
+Compare the cached version with the published version:
+
+```bash
+npx -y skills --version
+npm view skills version
+```
+
+If the two differ, run `npx -y skills@latest --version` one time. That command
+refreshes the cache.
+
+## Edit a skill
+
+Do not edit a file below `~/.agents/skills`. The next update overwrites it.
+
+1. Find the source of the skill in the inventory output.
+2. Change the skill in its source repository, and use that repository's
+   checks and pull-request procedure.
+3. After the merge, update the skill and run the inventory script.
+
+Keep a procedure in a skill, and keep `~/.agents/AGENTS.md` short. A skill
+loads only when a task needs it, but the global instructions load in each
+session.
+
+## Problems
+
+| Inventory line | Action |
+|---|---|
+| `<name> is in the canonical directory but not in the lock file` | The CLI did not install it. Ask the user before you remove it. |
+| `<name> is in the lock file but not in the canonical directory` | Add the skill again from its source. |
+| `<path> is a broken link` | The skill was removed. Delete only that link. |
+| `<path> has no link for <name>` | Add the skill again with `-a` for that harness. |
+| A harness does not list a new skill | Start a new session. A harness reads the skills at the start. |

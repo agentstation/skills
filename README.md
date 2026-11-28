@@ -14,6 +14,7 @@ Reusable Agent Skills for Claude Code, Codex, and compatible hosts.
 | `plans` | Keeps a durable plan that owns one outcome, with a status ledger, verifiable task criteria, and autonomous execution. | [plans/README.md](plans/README.md) |
 | `technical-writing` | Applies controlled, lintable writing rules to developer-facing prose. | [technical-writing/README.md](technical-writing/README.md) |
 | `starport` | Operates a self-hosted Starport LLM inference gateway: install, start, catalog questions, and diagnosis. | [starport/README.md](starport/README.md) |
+| `skill-management` | Explains the shared global skill setup and the commands that add, update, and remove a skill. | [skill-management/README.md](skill-management/README.md) |
 
 ## Install
 
@@ -29,6 +30,7 @@ npx skills add agentstation/skills --skill plans -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill pr -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill technical-writing -g \
   -a codex -a claude-code -a goose -y
+npx skills add agentstation/skills --skill skill-management -g -a codex -a claude-code -y
 ```
 
 The agent flags create the harness links. A manual link for each skill is not
