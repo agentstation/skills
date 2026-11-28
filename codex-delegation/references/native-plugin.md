@@ -32,18 +32,13 @@ supported resume option to continue an existing job within its authority.
 
 ## Browser tasks
 
-Use the owner's existing browser permissions for any site the task requires.
-Do not require a per-task site list or a separate saved entry for each origin.
-The browser runtime enforces the owner's permissions and host policy.
-
-In `~/.codex/browser/config.toml`, `approval_mode = "never_ask"` permits global
-origin access when host policy allows it. The `[origins].allowed` list does not
-limit that mode to its listed sites. Upload and download permissions are separate.
-Do not change browser settings as a side effect of delegation.
+Do not use the plugin for browser use. The Codex browser runtime is available
+only in a thread that the Codex desktop application owns, so a plugin job
+reports "The browser access host is unavailable". Use
+[the browser procedure](browser.md).
 
 A plugin job cannot answer interactive Codex prompts. If access fails, report
-the URL and runtime error. Stop only the dependent work until access is available.
-Site access does not authorize account changes or other external writes.
+the runtime error. Stop only the dependent work until access is available.
 
 See [upstream plugin documentation](https://github.com/openai/codex-plugin-cc)
 for setup, authentication, command syntax, and supported runtime options.

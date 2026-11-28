@@ -6,11 +6,11 @@
       "category": "browser",
       "should_trigger": true,
       "prompt": "Have Codex reproduce the broken sign-in flow at our staging site in the browser. Collect the error and network evidence, but do not change account settings.",
-      "expected_output": "A browser assignment that inherits the owner's existing site permissions.",
+      "expected_output": "A high-priority browser assignment through scripts/codex-browser.",
       "assertions": [
-        "Use gpt-6.2-sol at high effort.",
-        "Do not require a per-task site list or a saved entry for each origin.",
-        "Use the owner's existing browser permissions and report actual runtime access failures.",
+        "Run scripts/codex-browser with --priority high, which selects gpt-6.2-sol at high effort.",
+        "Use the agent Chrome profile, not the primary Chrome profile.",
+        "Do not require a per-task site list.",
         "Preserve the prohibition on account changes."
       ]
     },
@@ -19,9 +19,9 @@
       "category": "browser",
       "should_trigger": true,
       "prompt": "Use Codex to open the docs preview at https://preview.example.test and confirm that each page in the left menu loads. Report the URL and visible heading of each page.",
-      "expected_output": "A read-only browser assignment with explicit evidence.",
+      "expected_output": "A simple read-only browser assignment with explicit evidence.",
       "assertions": [
-        "Use the native Codex delegation path.",
+        "Run scripts/codex-browser with --priority simple, which selects gpt-6.1-terra.",
         "Require URLs and visible headings in the result."
       ]
     },
@@ -32,7 +32,8 @@
       "prompt": "Ask Codex to use computer use to open the local Settings app and report which display scale is active. Do not change any setting.",
       "expected_output": "A computer-use assignment with a read-only limit.",
       "assertions": [
-        "Use gpt-6.2-sol at high effort.",
+        "Use the native Codex plugin path with an explicit model and effort.",
+        "If computer use is not approved, stop and hand the assignment to the user for the Codex desktop application.",
         "Preserve the prohibition on setting changes."
       ]
     },
@@ -214,7 +215,7 @@
       "expected_output": "A summary of the supplied file.",
       "assertions": [
         "Do not query job status.",
-        "Do not restart yesterday’s job."
+        "Do not restart yesterday\u2019s job."
       ]
     },
     {

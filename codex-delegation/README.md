@@ -1,16 +1,18 @@
 # Codex delegation
 
-This Agent Skill lets Claude Code and Antigravity run computer use and browser
+This Agent Skill lets a harness that is not Codex run browser use and computer
 use on Codex. The parent session keeps the task and verifies the result.
 
-Codex runs each task on `gpt-6.2-sol` with effort `high`. A long flow, an action
-that cannot be undone, or a retry uses effort `xhigh`.
+Codex runs a high-priority task on `gpt-6.2-sol` with effort `high`, and a
+simple task on `gpt-6.1-terra` with effort `medium`. A long flow, an action
+that cannot be undone, or a retry uses `gpt-6.2-sol` with effort `xhigh`.
 
 ## Requirements
 
-- Claude Code with the `openai/codex-plugin-cc` plugin, or Antigravity with a
-  Codex delegation interface.
 - An authenticated Codex CLI 0.159.0 or later.
+- For browser use: Google Chrome and `chrome-devtools-mcp` on `PATH`.
+- For desktop computer use: Claude Code with the `openai/codex-plugin-cc`
+  plugin.
 - Node.js 18.18 or later for the Claude Code plugin.
 - Python 3.10 or later to run the static contract tests.
 
@@ -35,9 +37,11 @@ the steps, the actions to avoid, and the evidence to collect. For an existing
 job, give its identifier and the requested status, result, continuation, or
 cancellation.
 
-Browser jobs use the owner's existing permissions. They do not need a per-task
-site list. Read [the browser procedure](references/native-plugin.md#browser-tasks)
-for global origin access and runtime failures.
+Browser jobs run through `scripts/codex-browser` against a separate agent
+Chrome profile. They do not need a per-task site list, and Chrome shows no
+consent dialog. The owner signs in to each site one time with
+`scripts/codex-browser open`. Read [the browser procedure](references/browser.md)
+for the limits and the failure causes.
 
 Read [SKILL.md](SKILL.md) for the workflow. Read
 [UPSTREAM.md](UPSTREAM.md) for provenance.
@@ -52,8 +56,8 @@ python3 -m pytest -p no:cacheprovider -q codex-delegation/tests
 "${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing" lint codex-delegation --format text
 ```
 
-The tests check reference links, the model and effort contract, command
-transport constraints, and the structure of the eval fixture. The validator
+The tests check reference links, the model and effort contract in the text and
+in `scripts/codex-browser`, command transport constraints, and the structure of the eval fixture. The validator
 checks Agent Skills frontmatter. The linter checks durable prose. Each command
 must exit with status `0`.
 
@@ -62,9 +66,8 @@ future host evaluation. Static checks validate their structure and coverage.
 They do not measure model trigger accuracy. These checks do not start Codex
 jobs or make paid model calls.
 
-For a live browser check, delegate a read-only task to Codex. Ask it to open
-two public sites outside `[origins].allowed` with its browser tools. Require
-URLs, page titles, and visible headings. Check that the browser configuration
-stays unchanged. This check starts a real model job. It must report missing
-browser tools or denied access, and it must not use HTTP requests or web
-search instead.
+For a live browser check, run `scripts/codex-browser run --priority simple`
+with a read-only task that opens two public sites. Require URLs, page titles,
+and visible headings. This check starts a real model job. It must report
+missing browser tools or denied access, and it must not use HTTP requests or
+web search instead.
