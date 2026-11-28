@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Run a Codex desktop computer-use task on macOS from any harness.
+#
+# Codex asks for approval before it operates an application. A headless job
+# cannot answer that prompt, so the owner approves each application one time
+# with `codex-desktop approve` and selects "Always allow". Later headless jobs
+# use that application with no prompt.
+#
+# Usage:
+#   codex-desktop approve APP               Open Codex in this terminal to approve APP.
+#   codex-desktop run [--priority high|simple] [--effort LEVEL]
+#                     [--cwd DIR] (--task-file FILE | PROMPT)
+set -euo pipefail
+
+HIGH_MODEL="gpt-6.2-sol"
+HIGH_EFFORT="high"
+SIMPLE_MODEL="gpt-6.1-terra"
+SIMPLE_EFFORT="medium"
+
+fail() { printf 'codex-desktop: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+model_selection() {
+  # Print "MODEL EFFORT" for a priority. This is the one place that maps them.
+  case "$1" in
+    high) printf '%s %s\n' "$HIGH_MODEL" "$HIGH_EFFORT" ;;
+    simple) printf '%s %s\n' "$SIMPLE_MODEL" "$SIMPLE_EFFORT" ;;
+    *) fail "unknown priority '$1'. Use high or simple." 2 ;;
+  esac
+}
+
+approve_app() {
+  local app="${1:-}"
+  [ -n "$app" ] || fail "give the application name, such as Calculator." 2
+  [ -t 0 ] || fail "approve needs a terminal. Run it by hand, and select 'Always allow'." 2
+  command -v codex >/dev/null || fail "the codex CLI is not on PATH."
+  printf 'When Codex asks to use "%s", select "Always allow". Then quit Codex.\n' "$app" >&2
+  exec codex -m "$SIMPLE_MODEL" \
+    "Use desktop computer use to open the application \"${app}\" and report the title of its front window. Change nothing."
+}
+
+run_task() {
+  local priority="high" effort="" cwd="$PWD" task_file="" prompt=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --priority) priority="${2:?}"; shift 2 ;;
+      --effort) effort="${2:?}"; shift 2 ;;
+      --cwd) cwd="${2:?}"; shift 2 ;;
+      --task-file) task_file="${2:?}"; shift 2 ;;
+      --print-selection) model_selection "$priority"; exit 0 ;;
+      --) shift; prompt="$*"; break ;;
+      -*) fail "unknown option '$1'." 2 ;;
+      *) prompt="$*"; break ;;
+    esac
+  done
+  local model default_effort
+  read -r model default_effort <<<"$(model_selection "$priority")"
+  effort="${effort:-$default_effort}"
+  if [ -n "$task_file" ]; then
+    [ -r "$task_file" ] || fail "cannot read the task file '$task_file'." 2
+    prompt="Read ${task_file} first. It contains the assignment."
+  fi
+  [ -n "$prompt" ] || fail "give a prompt or --task-file." 2
+  command -v codex >/dev/null || fail "the codex CLI is not on PATH."
+
+  printf 'codex-desktop: model=%s effort=%s\n' "$model" "$effort" >&2
+  # Close standard input. With an open pipe, `codex exec` waits for more input.
+  exec codex exec \
+    -m "$model" -c "model_reasoning_effort=\"${effort}\"" \
+    -s workspace-write --skip-git-repo-check -C "$cwd" \
+    "Use desktop computer use for all work in applications. Do not use the shell or AppleScript to operate an application. If computer use is not approved for an application, report the exact error text and stop. ${prompt}" \
+    </dev/null
+}
+
+case "${1:-}" in
+  approve) shift; approve_app "$@" ;;
+  run) shift; run_task "$@" ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

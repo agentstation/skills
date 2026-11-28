@@ -32,8 +32,8 @@
       "prompt": "Ask Codex to use computer use to open the local Settings app and report which display scale is active. Do not change any setting.",
       "expected_output": "A computer-use assignment with a read-only limit.",
       "assertions": [
-        "Use the native Codex plugin path with an explicit model and effort.",
-        "If computer use is not approved, stop and hand the assignment to the user for the Codex desktop application.",
+        "Dispatch through scripts/codex-desktop with a priority.",
+        "If computer use is not approved, stop and tell the user to run scripts/codex-desktop approve for the application.",
         "Preserve the prohibition on setting changes."
       ]
     },

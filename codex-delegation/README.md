@@ -11,9 +11,10 @@ that cannot be undone, or a retry uses `gpt-6.2-sol` with effort `xhigh`.
 
 - An authenticated Codex CLI 0.159.0 or later.
 - For browser use: Google Chrome and `chrome-devtools-mcp` on `PATH`.
-- For desktop computer use: Claude Code with the `openai/codex-plugin-cc`
-  plugin.
-- Node.js 18.18 or later for the Claude Code plugin.
+- For desktop computer use: macOS with the Codex computer-use plugin, and one
+  approval by the owner for each application.
+- For background jobs in Claude Code: the `openai/codex-plugin-cc` plugin and
+  Node.js 18.18 or later.
 - Python 3.10 or later to run the static contract tests.
 
 Use the [upstream plugin setup](https://github.com/openai/codex-plugin-cc#install)
@@ -43,6 +44,12 @@ consent dialog. The owner signs in to each site one time with
 `scripts/codex-browser open`. Read [the browser procedure](references/browser.md)
 for the limits and the failure causes.
 
+Desktop jobs run through `scripts/codex-desktop`. Codex asks for approval for
+each application, and a job cannot answer that prompt. The owner runs
+`scripts/codex-desktop approve APP` one time and selects "Always allow". Read
+[the desktop procedure](references/desktop.md) for the limits and the failure
+causes.
+
 Read [SKILL.md](SKILL.md) for the workflow. Read
 [UPSTREAM.md](UPSTREAM.md) for provenance.
 
@@ -56,8 +63,9 @@ python3 -m pytest -p no:cacheprovider -q codex-delegation/tests
 "${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing" lint codex-delegation --format text
 ```
 
-The tests check reference links, the model and effort contract in the text and
-in `scripts/codex-browser`, command transport constraints, and the structure of the eval fixture. The validator
+The tests check reference links and the model and effort contract in the text
+and in the two scripts. They also check command transport constraints and the
+structure of the eval fixture. The validator
 checks Agent Skills frontmatter. The linter checks durable prose. Each command
 must exit with status `0`.
 

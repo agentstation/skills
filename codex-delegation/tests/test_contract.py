@@ -17,6 +17,7 @@ MODEL_RULES = ((MODEL, "high", "High-priority browser use or computer use"),
                (SIMPLE_MODEL, "medium", "Simple browser use or computer use"),
                (MODEL, "xhigh", "A long flow, an action that cannot be undone, or a retry"))
 BROWSER = SKILL / "scripts" / "codex-browser"
+DESKTOP = SKILL / "scripts" / "codex-desktop"
 
 
 def read(relative: str) -> str:
@@ -52,6 +53,38 @@ class DelegationContractTests(unittest.TestCase):
     def test_browser_examples_use_the_script_and_a_known_priority(self) -> None:
         examples = re.findall(r"^scripts/codex-browser run (.*)$",
                               read("SKILL.md") + read("references/browser.md"), re.MULTILINE)
+        self.assertGreaterEqual(len(examples), 4)
+        for example in examples:
+            arguments = shlex.split(example)
+            with self.subTest(example=example):
+                self.assertIn(arguments[arguments.index("--priority") + 1], ("high", "simple"))
+                self.assertEqual(arguments[arguments.index("--task-file") + 1], "/absolute/task.txt")
+
+    def test_desktop_script_selects_the_documented_models(self) -> None:
+        for priority, expected in (("high", f"{MODEL} high"), ("simple", f"{SIMPLE_MODEL} medium")):
+            with self.subTest(priority=priority):
+                result = subprocess.run(
+                    [str(DESKTOP), "run", "--priority", priority, "--print-selection"],
+                    capture_output=True, text=True, timeout=20, check=False)
+                self.assertEqual((result.returncode, result.stdout.strip()), (0, expected))
+        unknown = subprocess.run([str(DESKTOP), "run", "--priority", "other", "--print-selection"],
+                                 capture_output=True, text=True, timeout=20, check=False)
+        self.assertEqual(unknown.returncode, 2)
+
+    def test_desktop_script_never_answers_the_approval_for_the_owner(self) -> None:
+        script = DESKTOP.read_text(encoding="utf-8")
+        self.assertIn("</dev/null", script)
+        for forbidden in ("--approve-for-me", "danger-full-access", "--dangerously-bypass",
+                          "computer-use/config.toml", "osascript"):
+            self.assertNotIn(forbidden, script)
+        no_terminal = subprocess.run([str(DESKTOP), "approve", "Calculator"], stdin=subprocess.DEVNULL,
+                                     capture_output=True, text=True, timeout=20, check=False)
+        self.assertEqual(no_terminal.returncode, 2)
+        self.assertIn("needs a terminal", no_terminal.stderr)
+
+    def test_desktop_examples_use_the_script_and_a_known_priority(self) -> None:
+        examples = re.findall(r"^scripts/codex-desktop run (.*)$",
+                              read("SKILL.md") + read("references/desktop.md"), re.MULTILINE)
         self.assertGreaterEqual(len(examples), 4)
         for example in examples:
             arguments = shlex.split(example)

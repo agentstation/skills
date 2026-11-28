@@ -1,7 +1,7 @@
 ---
 name: codex-delegation
 description: Run a computer-use or browser-use task on Codex from Claude Code, Antigravity, or another harness that is not Codex, or manage an existing Codex job for that task. Use when the parent session must operate a browser, a website, or a desktop application. Do not use for code implementation, investigation, rescue, code review, model advice, Codex product questions, or structured autoreview.
-compatibility: Requires an authenticated Codex CLI. Browser use requires Google Chrome and chrome-devtools-mcp. Desktop computer use requires Claude Code with openai/codex-plugin-cc.
+compatibility: Requires an authenticated Codex CLI. Browser use requires Google Chrome and chrome-devtools-mcp. Desktop computer use requires macOS and one approval by the owner for each application.
 ---
 
 # Codex delegation
@@ -62,18 +62,26 @@ consent dialog for each such connection, and a job cannot answer it.
 
 ### Desktop computer use
 
-For Claude Code, read [the native plugin procedure](references/native-plugin.md)
-before the first dispatch. Use `openai/codex-plugin-cc` through
-`codex:codex-rescue` or `/codex:rescue`, and pass the model and effort through
-its parameters.
+Use `scripts/codex-desktop` in this skill directory from any harness on macOS.
+It selects the model from the priority and runs `codex exec`.
 
-A job without the Codex desktop application cannot answer the approval prompt
-for an application. If the job reports that computer use was not approved,
-stop. Give the user the assignment text to run in the Codex desktop
-application. Do not retry, and do not change Codex settings.
+```bash
+scripts/codex-desktop run --priority simple --task-file /absolute/task.txt
+```
 
-For another harness, inspect its exposed tools and model parameters before
-dispatch. Do not invent plugin commands, model switching, or message channels.
+Read [the desktop procedure](references/desktop.md) before the first dispatch.
+It gives the approval step, the limits, and the failure causes.
+
+Codex asks for approval for each application, and a job cannot answer the
+prompt. If the job reports that computer use was not approved, stop. Tell the
+user to run `scripts/codex-desktop approve` for that application and to select
+"Always allow". Do not retry, do not answer the prompt for the user, and do
+not change Codex settings.
+
+For Claude Code, `openai/codex-plugin-cc` is an alternative for a job that
+must run in the background. Read
+[the native plugin procedure](references/native-plugin.md) first. For another
+harness, do not invent plugin commands, model switching, or message channels.
 
 If the native plugin cannot express the task, read
 [the companion constraints](references/companion.md) before direct companion
