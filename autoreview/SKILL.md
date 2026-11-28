@@ -100,6 +100,11 @@ than N passes. Prefer a smaller change when the diff is too large.
 
 - TruffleHog scans each outgoing prompt before the model call. A credential, a
   scanner error, or a missing scanner stops the run.
+- Each private key in the diff stops the run, including a test fixture and a
+  key on a removed line. No option turns this off. Remove the key from the
+  reviewed range, then run again.
+- On a Codex host, the Claude reviewer needs network access and a writable
+  temporary directory. A read-only Codex sandbox cannot start it.
 - The reviewer runs in an empty temporary workspace. The helper turns off
   repository instructions, plugins, hooks, and MCP servers.
 - Codex ignores the user config and gets read-only file access. Claude runs in

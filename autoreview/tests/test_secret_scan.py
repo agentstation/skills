@@ -120,3 +120,25 @@ def test_real_scanner_blocks_private_key_in_diff(upstream, repo, tmp_path, marke
     with pytest.raises(SystemExit, match="TruffleHog found credentials or a private key"):
         scan.scan(repo, [prompt])
     assert not scan.cleared
+
+
+@pytest.mark.skipif(not (shutil.which("trufflehog") and shutil.which("openssl")), reason="needs trufflehog and openssl")
+@pytest.mark.parametrize("with_key", [False, True])
+def test_real_scanner_blocks_committed_private_key(repo, clean_env, tmp_path, git_dir, with_key):
+    """The helper's own diff rendering reaches the real scanner."""
+    source = "def add(a, b):\n    return a - b\n"
+    if with_key:
+        key = subprocess.run(["openssl", "genrsa", "2048"], capture_output=True, text=True, check=True).stdout
+        source += f'DEPLOY_KEY = """{key}"""\n'
+    commit(repo, {"app.py": source}, "change")
+    bin_dir = tmp_path / "bin"
+    marker = tmp_path / "engine-ran"
+    stub(bin_dir, "fake-codex", f'touch "{marker}"\nexit 1\n')
+    (bin_dir / "trufflehog").symlink_to(shutil.which("trufflehog"))
+    env = {**clean_env, "PATH": os.pathsep.join([str(bin_dir), git_dir, "/usr/bin", "/bin"]),
+           "CODEX_BIN": str(bin_dir / "fake-codex")}
+    result = run_entry(repo, env, "--mode", "branch", "--base", "main")
+    assert result.returncode != 0
+    assert marker.exists() is not with_key
+    if with_key:
+        assert "TruffleHog found credentials or a private key" in last_error_line(result)
