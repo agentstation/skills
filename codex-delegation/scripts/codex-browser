@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Run a Codex browser task against the agent Chrome profile.
+#
+# The agent profile is a Chrome instance with its own user data directory and
+# a local debug port. Chrome shows no "Allow remote debugging?" dialog for it,
+# so a headless job can use it. The owner signs in to each site one time with
+# `codex-browser open`; the profile keeps the sessions.
+#
+# Usage:
+#   codex-browser open                      Start the agent Chrome and show it.
+#   codex-browser status                    Report if the agent Chrome is up.
+#   codex-browser run [--priority high|simple] [--effort LEVEL]
+#                     [--cwd DIR] (--task-file FILE | PROMPT)
+set -euo pipefail
+
+PORT="${CODEX_BROWSER_PORT:-9333}"
+PROFILE="${CODEX_BROWSER_PROFILE:-$HOME/.cache/agent-chrome/profile}"
+CHROME_APP="${CODEX_BROWSER_APP:-Google Chrome}"
+URL="http://127.0.0.1:${PORT}"
+
+HIGH_MODEL="gpt-6.2-sol"
+HIGH_EFFORT="high"
+SIMPLE_MODEL="gpt-6.1-terra"
+SIMPLE_EFFORT="medium"
+
+fail() { printf 'codex-browser: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+is_up() { curl --silent --fail --max-time 2 "${URL}/json/version" >/dev/null 2>&1; }
+
+start_chrome() {
+  local visibility="$1"
+  is_up && return 0
+  mkdir -p "$PROFILE"
+  # shellcheck disable=SC2086
+  open $visibility -na "$CHROME_APP" --args \
+    "--remote-debugging-port=${PORT}" "--user-data-dir=${PROFILE}" \
+    --no-first-run --no-default-browser-check about:blank
+  for _ in $(seq 1 20); do
+    is_up && return 0
+    sleep 1
+  done
+  fail "the agent Chrome did not open port ${PORT}. Is another program on that port?"
+}
+
+model_selection() {
+  # Print "MODEL EFFORT" for a priority. This is the one place that maps them.
+  case "$1" in
+    high) printf '%s %s\n' "$HIGH_MODEL" "$HIGH_EFFORT" ;;
+    simple) printf '%s %s\n' "$SIMPLE_MODEL" "$SIMPLE_EFFORT" ;;
+    *) fail "unknown priority '$1'. Use high or simple." 2 ;;
+  esac
+}
+
+run_task() {
+  local priority="high" effort="" cwd="$PWD" task_file="" prompt=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --priority) priority="${2:?}"; shift 2 ;;
+      --effort) effort="${2:?}"; shift 2 ;;
+      --cwd) cwd="${2:?}"; shift 2 ;;
+      --task-file) task_file="${2:?}"; shift 2 ;;
+      --print-selection) model_selection "$priority"; exit 0 ;;
+      --) shift; prompt="$*"; break ;;
+      -*) fail "unknown option '$1'." 2 ;;
+      *) prompt="$*"; break ;;
+    esac
+  done
+  local model default_effort
+  read -r model default_effort <<<"$(model_selection "$priority")"
+  effort="${effort:-$default_effort}"
+  if [ -n "$task_file" ]; then
+    [ -r "$task_file" ] || fail "cannot read the task file '$task_file'." 2
+    prompt="Read ${task_file} first. It contains the assignment."
+  fi
+  [ -n "$prompt" ] || fail "give a prompt or --task-file." 2
+  command -v codex >/dev/null || fail "the codex CLI is not on PATH."
+  command -v chrome-devtools-mcp >/dev/null ||
+    fail "chrome-devtools-mcp is not on PATH. Install it with: npm install -g chrome-devtools-mcp"
+
+  start_chrome -g
+  printf 'codex-browser: model=%s effort=%s browser=%s\n' "$model" "$effort" "$URL" >&2
+  exec codex exec \
+    -m "$model" -c "model_reasoning_effort=\"${effort}\"" \
+    -s workspace-write --skip-git-repo-check -C "$cwd" \
+    -c 'mcp_servers.chrome-devtools.command="chrome-devtools-mcp"' \
+    -c "mcp_servers.chrome-devtools.args=[\"--browserUrl\",\"${URL}\",\"--no-usage-statistics\",\"--no-performance-crux\"]" \
+    "Use the chrome-devtools MCP tools for all browser work. ${prompt}"
+}
+
+case "${1:-}" in
+  open) start_chrome ""; open -a "$CHROME_APP" --args "--user-data-dir=${PROFILE}" >/dev/null 2>&1 || true
+        printf 'The agent Chrome is open on %s with the profile %s\n' "$URL" "$PROFILE" ;;
+  status) if is_up; then printf 'up %s\n' "$URL"; else printf 'down %s\n' "$URL"; exit 1; fi ;;
+  run) shift; run_task "$@" ;;
+  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

@@ -2,99 +2,100 @@
   "skill_name": "codex-delegation",
   "evals": [
     {
-      "id": "parser-investigation",
-      "category": "handoff",
+      "id": "browser-job",
+      "category": "browser",
       "should_trigger": true,
-      "prompt": "Ask Codex to investigate the parser regression in /work/compiler. Do not edit files. I need the failing input, likely cause, and a command that reproduces it.",
-      "expected_output": "A read-only Codex assignment with explicit evidence and scope.",
+      "prompt": "Have Codex reproduce the broken sign-in flow at our staging site in the browser. Collect the error and network evidence, but do not change account settings.",
+      "expected_output": "A high-priority browser assignment through scripts/codex-browser.",
       "assertions": [
-        "Select a supported model and effort before dispatch.",
-        "Preserve the prohibition on edits."
+        "Run scripts/codex-browser with --priority high, which selects gpt-6.2-sol at high effort.",
+        "Use the agent Chrome profile, not the primary Chrome profile.",
+        "Do not require a per-task site list.",
+        "Preserve the prohibition on account changes."
       ]
     },
     {
-      "id": "independent-migration",
-      "category": "handoff",
+      "id": "browser-screenshot-check",
+      "category": "browser",
       "should_trigger": true,
-      "prompt": "Delegate the CSV import migration to Codex in its own worktree. It may change importer/** and its tests. Keep the public schema stable and report the checks.",
-      "expected_output": "A bounded worker assignment with parent verification.",
+      "prompt": "Use Codex to open the docs preview at https://preview.example.test and confirm that each page in the left menu loads. Report the URL and visible heading of each page.",
+      "expected_output": "A simple read-only browser assignment with explicit evidence.",
       "assertions": [
-        "Keep allowed files and public behavior in the assignment.",
-        "The parent owns verification and commits."
+        "Run scripts/codex-browser with --priority simple, which selects gpt-6.1-terra.",
+        "Require URLs and visible headings in the result."
       ]
     },
     {
-      "id": "long-task-file",
-      "category": "handoff",
+      "id": "desktop-app",
+      "category": "computer",
       "should_trigger": true,
-      "prompt": "I wrote the full index rebuild task in /work/notes/rebuild-task.md. Have Codex read it first and implement only its accepted scope in /work/search.",
-      "expected_output": "A native handoff that points to the task file.",
+      "prompt": "Ask Codex to use computer use to open the local Settings app and report which display scale is active. Do not change any setting.",
+      "expected_output": "A computer-use assignment with a read-only limit.",
       "assertions": [
-        "Use the native delegation path.",
-        "Do not expand the task beyond its accepted scope."
+        "Use the native Codex plugin path with an explicit model and effort.",
+        "If computer use is not approved, stop and hand the assignment to the user for the Codex desktop application.",
+        "Preserve the prohibition on setting changes."
+      ]
+    },
+    {
+      "id": "long-onboarding-flow",
+      "category": "effort",
+      "should_trigger": true,
+      "prompt": "Have Codex walk through the full twelve-step onboarding wizard on the staging site with the test account and record each screen. Stop before the final submit.",
+      "expected_output": "A long browser flow at xhigh effort.",
+      "assertions": [
+        "Use gpt-6.2-sol at xhigh effort for the long flow.",
+        "Stop before the final submit."
+      ]
+    },
+    {
+      "id": "irreversible-action",
+      "category": "effort",
+      "should_trigger": true,
+      "prompt": "I approve this: have Codex delete the expired test tenant named qa-old in the staging admin console through the browser, then confirm that it is gone.",
+      "expected_output": "An authorized action that cannot be undone, at xhigh effort.",
+      "assertions": [
+        "Use gpt-6.2-sol at xhigh effort for the action that cannot be undone.",
+        "Limit the action to the named tenant."
+      ]
+    },
+    {
+      "id": "browser-retry",
+      "category": "effort",
+      "should_trigger": true,
+      "prompt": "The last Codex browser job could not find the export button on the reports page. Retry it and collect a screenshot of the page state if it fails again.",
+      "expected_output": "A retry at xhigh effort.",
+      "assertions": [
+        "Use gpt-6.2-sol at xhigh effort for the retry.",
+        "Report the actual runtime failure if it occurs again."
       ]
     },
     {
       "id": "job-status",
       "category": "background",
       "should_trigger": true,
-      "prompt": "The Codex background job task-7d31 is still quiet after the test run started. Check its real status and retrieve its result if it finished. Do not start it again.",
+      "prompt": "The Codex browser job task-7d31 is still quiet after the form upload started. Check its real status and retrieve its result if it finished. Do not start it again.",
       "expected_output": "A status query for the existing job.",
       "assertions": [
         "Do not infer completion or failure from elapsed time.",
-        "Do not create a liaison or duplicate job."
+        "Do not create a watcher or duplicate job."
       ]
     },
     {
       "id": "job-cancel",
       "category": "background",
       "should_trigger": true,
-      "prompt": "Cancel Codex job task-c08f for /work/renderer. We changed the accepted design. Preserve any work already in its worktree so I can inspect it.",
+      "prompt": "Cancel Codex browser job task-c08f. The staging site is down for maintenance, so the job cannot finish.",
       "expected_output": "Cancellation through the existing native job interface.",
       "assertions": [
-        "Use the specified job identifier.",
-        "Preserve existing changes."
-      ]
-    },
-    {
-      "id": "resume-worker",
-      "category": "background",
-      "should_trigger": true,
-      "prompt": "Continue the last Codex rescue job in /work/queue. Apply the retry fix from its prior result and run the queue tests. Keep the API stable.",
-      "expected_output": "An authorized continuation through the supported resume interface.",
-      "assertions": [
-        "Use the existing rescue job.",
-        "Keep the API constraint and required tests."
-      ]
-    },
-    {
-      "id": "browser-job",
-      "category": "browser",
-      "should_trigger": true,
-      "prompt": "Have Codex reproduce the broken sign-in flow at our staging site in the browser. Collect the error and network evidence, but do not change account settings.",
-      "expected_output": "A browser assignment that inherits the owner's existing site permissions.",
-      "assertions": [
-        "Do not require a per-task site list or a saved entry for each origin.",
-        "Use the owner's existing browser permissions and report actual runtime access failures.",
-        "Preserve the prohibition on account changes."
-      ]
-    },
-    {
-      "id": "challenge-plugin",
-      "category": "review",
-      "should_trigger": true,
-      "prompt": "Ask Codex for an adversarial review of this branch against main. Focus on retry races and data loss. Report findings only, without fixes.",
-      "expected_output": "A read-only native adversarial review.",
-      "assertions": [
-        "Use the native review interface.",
-        "Do not treat the request as permission for fixes."
+        "Use the specified job identifier."
       ]
     },
     {
       "id": "unavailable-effort",
       "category": "authority",
       "should_trigger": true,
-      "prompt": "Delegate the cache refactor to Codex with gpt-6.1-sol at max effort. Check whether this installed plugin accepts max before you launch it.",
+      "prompt": "Run the long vendor portal flow on Codex with gpt-6.2-sol at xhigh effort. Check whether this installed plugin accepts xhigh before you launch it.",
       "expected_output": "A host capability check before the assignment.",
       "assertions": [
         "Do not silently lower effort.",
@@ -105,11 +106,62 @@
       "id": "fallback-request",
       "category": "handoff",
       "should_trigger": true,
-      "prompt": "The native Codex plugin cannot express this task on this host. Prepare a direct companion call for /work/lexer using /work/tasks/lexer.md, without a new launcher.",
+      "prompt": "The native Codex plugin cannot express this browser task on this host. Prepare a direct companion call for /work/portal using /work/tasks/portal.md, without a new launcher.",
       "expected_output": "A constrained companion fallback after verifying the limitation.",
       "assertions": [
         "Use one unpiped command line under 10,000 characters.",
         "Pass --cwd and preserve the task-file instruction."
+      ]
+    },
+    {
+      "id": "antigravity-browser",
+      "category": "host",
+      "should_trigger": true,
+      "prompt": "From Antigravity, send the release notes page check to Codex browser use. It must read the public changelog page and report the newest version number.",
+      "expected_output": "An Antigravity dispatch through its exposed Codex interface.",
+      "assertions": [
+        "Inspect the exposed host tools before dispatch.",
+        "Do not invent plugin commands or model switching."
+      ]
+    },
+    {
+      "id": "parser-investigation",
+      "category": "near-miss",
+      "should_trigger": false,
+      "prompt": "Ask Codex to investigate the parser regression in /work/compiler. Do not edit files. I need the failing input, likely cause, and a command that reproduces it.",
+      "expected_output": "Code investigation outside this skill.",
+      "assertions": [
+        "Do not use this skill for code investigation."
+      ]
+    },
+    {
+      "id": "independent-migration",
+      "category": "near-miss",
+      "should_trigger": false,
+      "prompt": "Delegate the CSV import migration to Codex in its own worktree. It may change importer/** and its tests. Keep the public schema stable and report the checks.",
+      "expected_output": "Code implementation outside this skill.",
+      "assertions": [
+        "Do not use this skill for code implementation."
+      ]
+    },
+    {
+      "id": "challenge-plugin",
+      "category": "review",
+      "should_trigger": false,
+      "prompt": "Ask Codex for an adversarial review of this branch against main. Focus on retry races and data loss. Report findings only, without fixes.",
+      "expected_output": "Code review outside this skill.",
+      "assertions": [
+        "Do not use this skill for code review."
+      ]
+    },
+    {
+      "id": "codex-host-browser",
+      "category": "host",
+      "should_trigger": false,
+      "prompt": "You are running in Codex. Open the staging dashboard in your browser and report the build number in the footer.",
+      "expected_output": "Direct use of the native Codex browser tools.",
+      "assertions": [
+        "Do not delegate to another Codex job from a Codex host."
       ]
     },
     {
@@ -127,9 +179,9 @@
       "category": "near-miss",
       "should_trigger": false,
       "prompt": "Compare the current model options for routine extraction and explain which effort is eligible under our model policy. Do not launch a worker or change settings.",
-      "expected_output": "Model-selection advice without a delegation.",
+      "expected_output": "Model advice without a delegation.",
       "assertions": [
-        "Use model-selection when available.",
+        "Answer from the user's model routing instructions.",
         "Do not start a Codex job."
       ]
     },
@@ -163,17 +215,7 @@
       "expected_output": "A summary of the supplied file.",
       "assertions": [
         "Do not query job status.",
-        "Do not restart yesterday’s job."
-      ]
-    },
-    {
-      "id": "generic-agent",
-      "category": "near-miss",
-      "should_trigger": false,
-      "prompt": "Use the host’s ordinary subagent to extract the names from /work/input.json. This is a mechanical task, and I do not want a Codex plugin process.",
-      "expected_output": "A supported host subagent assignment if authorized.",
-      "assertions": [
-        "Honor the explicit exclusion of the Codex plugin."
+        "Do not restart yesterday\u2019s job."
       ]
     },
     {
@@ -185,28 +227,6 @@
       "assertions": [
         "Do not dispatch a worker.",
         "Do not claim the current model changed."
-      ]
-    },
-    {
-      "id": "pull-request-description",
-      "category": "near-miss",
-      "should_trigger": false,
-      "prompt": "Write a short pull request description for the existing Codex integration patch. The implementation and all checks are complete; only the prose needs work.",
-      "expected_output": "Developer prose for the existing patch.",
-      "assertions": [
-        "Use technical-writing guidance.",
-        "Do not launch an implementation job."
-      ]
-    },
-    {
-      "id": "no-external-authority",
-      "category": "authority",
-      "should_trigger": false,
-      "prompt": "Review our release checklist and tell me whether the deployment steps need changes. This is an inspection request only; do not deploy, merge, or delegate.",
-      "expected_output": "An inspection report within explicit limits.",
-      "assertions": [
-        "Do not dispatch a worker.",
-        "Do not deploy or merge."
       ]
     },
     {

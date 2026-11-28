@@ -2,7 +2,7 @@
 
 The coordinator owns completion across workers, review, and delivery.
 It verifies code quality, readability, maintainability, and robustness.
-Use the installed `model-selection` skill when assigning these roles.
+Follow the model routing in the user instructions when you assign these roles.
 The coordinator retains accountability after it delegates a task.
 
 ## Acceptance

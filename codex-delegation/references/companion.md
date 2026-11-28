@@ -17,7 +17,7 @@ These examples assume `CLAUDE_PLUGIN_ROOT` resolves to the installed Codex plugi
 Replace each path and job identifier with the actual value before use.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" task --cwd /absolute/repository --model gpt-6.1-sol --effort high "Read /absolute/task.txt first. Investigate only."
+node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" task --cwd /absolute/repository --model gpt-6.2-sol --effort high "Read /absolute/task.txt first. Use the browser only. Make no account changes."
 ```
 
 ```bash
@@ -29,7 +29,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" result --cwd /absolute/
 ```
 
 Save long task text in a file. Ask Codex to read that file first. Keep the
-assignment's allowed changes and evidence requirements in that file.
+assignment's steps, prohibited actions, and evidence requirements in that file.
 
 Check job state through the supported interface after an interrupted call.
 Never treat a timeout or a stale log as proof that the job stopped. Do not

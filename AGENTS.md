@@ -7,7 +7,7 @@ Canonical reusable skills live under `<name>/SKILL.md`.
 - Put project-specific profiles in the owning project's skills repository.
 - Keep `SKILL.md` concise and move conditional reference material behind direct
   pointers.
-- Prefer executable enforcement for security and model-selection boundaries.
+- Prefer executable enforcement for security boundaries and reviewer selection.
 - Record derivative skill provenance and upstream commit IDs.
 - Validate all skills with `scripts/validate-skills` after each skill change.
 - Run each changed skill's own tests.

@@ -1,21 +1,20 @@
 # Autoreview
 
-Autoreview runs an isolated second-model code review before you publish a pull
-request. It freezes and scans the review bundle, then isolates the reviewer
-from repository instructions and host state. It validates the structured
-findings and stops after one clean result.
+Autoreview sends a code change to a second model for review before you open a
+pull request. The reviewer has no access to the repository. The helper
+validates the findings and stops after one clean result.
 
-[`SKILL.md`](SKILL.md) holds the agent-facing contract. This page covers
-install, the commands a person runs, and the documents that own each setting.
+[`SKILL.md`](SKILL.md) holds the agent contract. This page covers install, the
+commands that a person runs, and the documents that own each setting.
 
 ## Install
 
 ```bash
 npx skills add agentstation/skills --skill autoreview -g -a codex -a claude-code -y
-npx skills add agentstation/skills --skill model-selection -g -a codex -a claude-code -y
 ```
 
-Set the helper path:
+Install [TruffleHog](https://github.com/trufflesecurity/trufflehog) and the
+reviewer CLI: `codex` or `claude`. Then set the helper path:
 
 ```bash
 export AUTOREVIEW="${AGENTS_HOME:-$HOME/.agents}/skills/autoreview/scripts/autoreview"
@@ -23,23 +22,16 @@ export AUTOREVIEW="${AGENTS_HOME:-$HOME/.agents}/skills/autoreview/scripts/autor
 
 ## Quickstart
 
-Run the pre-PR gate after the final checks and the intended commit:
+After the final checks and commit, run the pre-PR gate:
 
 ```bash
 "$AUTOREVIEW" --gate pre-pr --mode auto
 ```
 
-The gate reviews the complete branch diff. It exits successfully without a
-model call when the branch changes only documentation, configuration,
-metadata, generated files, or locks. A dirty worktree fails the gate, because
-a branch review of uncommitted work is incomplete.
+The gate reviews the full branch diff. It skips with no model call when the
+branch has no code changes. A dirty worktree fails the gate.
 
-A clean pre-PR result stores a private 24-hour attestation outside the
-repository. A later proof or documentation commit reuses that result when the
-substantive diff and review contract have not changed. Secret scanning and prompt
-validation still run. Use `--no-review-cache` to contact the reviewer again.
-
-Other modes run on request:
+Run other modes on request:
 
 ```bash
 "$AUTOREVIEW" --mode local
@@ -47,68 +39,31 @@ Other modes run on request:
 "$AUTOREVIEW" --mode commit --commit HEAD
 ```
 
-Use `--dry-run` to validate bundle construction, prompt limits, the secret
-scanner, temporary paths, engine binaries, and local engine configuration. A
-dry run does not contact a review engine and returns a nonzero status when a
-check fails.
+Pass `--dry-run` to build and check the review plan without a model call.
 
-Configuration can move the automatic cadence to an `item`, `task`, `phase`, or
-`step` checkpoint. Run the matching gate at that plan boundary:
+## Reviewer
 
-```bash
-"$AUTOREVIEW" --gate phase --mode auto
-```
-
-## Reviewer selection
-
-The default profile scores the configured candidates, keeps the installed
-isolation-safe harnesses, and avoids the current host agent. A named profile
-selects a fixed roster instead:
-
-```bash
-"$AUTOREVIEW" --profile sol
-"$AUTOREVIEW" --profile cross-lab
-"$AUTOREVIEW" --list-harnesses
-"$AUTOREVIEW" --install-harness <name>
-```
-
-Shared policy version 2 checks every reviewer and fallback. Fable only
-coordinates work, and Astra only handles focused specialist tasks. Policy
-prohibits Haiku. Explicit requests cannot bypass those limits. The `value` profile
-now selects Sol high. TOML configuration schema version 1 remains valid.
-
-Install the sibling model-selection skill. External adapters require a concrete
-model name from their catalog.
+On a Codex host, Claude Opus 5.5 at high effort reviews the change. On all
+other hosts, Codex `gpt-6.2-sol` at high effort reviews it. Pass `--engine`,
+`--model`, or `--thinking` to change the selection.
 
 ## Findings
 
-The reviewer returns structured findings at priority `P0` through `P3`. Fix
-every reported blocker, or record the reason to accept it. The default is P0.
-Widen the threshold to include lower-priority findings:
-
-```bash
-"$AUTOREVIEW" --max-priority P1
-```
-
-The helper sends the threshold to the reviewer and applies the same threshold
-again to the structured result. Use `--max-priority P3` when you explicitly
-want all actionable priorities.
+The default threshold is P0. Pass `--max-priority P1` or a lower priority to
+see more findings.
 
 ## Documents
 
-- [`SKILL.md`](SKILL.md): gates, modes, selection, findings, and safety.
-- [`CONFIG.md`](CONFIG.md): automation, profiles, candidates, and policy.
-- [`MODEL_SELECTION.md`](MODEL_SELECTION.md): cost basis, allocation policy,
-  and the selected sweet spots.
+- [`SKILL.md`](SKILL.md): gates, modes, reviewer, findings, and safety.
+- [`CONFIG.md`](CONFIG.md): config layers and the automation schema.
 - [`AGENTS.md`](AGENTS.md): maintenance rules for this skill.
-- [`UPSTREAM.md`](UPSTREAM.md): upstream source and provenance.
+- [`UPSTREAM.md`](UPSTREAM.md): upstream source, local layer, and divergences.
 
 ## Maintenance
 
-Run from the repository root:
-
 ```bash
-python3 autoreview/scripts/autoreview_test.py
-python3 -m pytest autoreview/tests/
+cd autoreview && python3 -m pytest -p no:cacheprovider -q
 ./scripts/validate-skills
 ```
+
+Run the validator from the repository root.
