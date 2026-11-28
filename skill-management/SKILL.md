@@ -48,15 +48,16 @@ project.
 
 | Task | Command |
 |---|---|
-| Add a skill | `npx -y skills add <owner>/<repo> --skill <name> -g -y` |
-| Add all skills of a source | `npx -y skills add <owner>/<repo> -g -y` |
+| Add a skill | `npx -y skills add <owner>/<repo> --skill <name> -g -a codex -a claude-code -a antigravity -y` |
+| Add all skills of a source | `npx -y skills add <owner>/<repo> -g -a codex -a claude-code -a antigravity -y` |
 | Update all skills | `npx -y skills update -g -y` |
 | Update one skill | `npx -y skills update <name> -g -y` |
 | Remove a skill | `npx -y skills remove <name> -g -y` |
-| Refresh a skill with a local source | `npx -y skills add <path> -g -y` |
+| Refresh a skill with a local source | `npx -y skills add <path> -g -a codex -a claude-code -a antigravity -y` |
 
-- Add `-a <agent>` to `add` to select the harnesses that get links. Without
-  it, the CLI uses the last selection.
+- Give one `-a <agent>` option to `add` for each harness in use. The examples
+  show three. Without `-a`, the CLI selects the harnesses itself. It can omit
+  a harness that needs links, and it can try a harness that is not installed.
 - `update` does not refresh a skill that has a local source. Add it again
   from its path.
 - An update replaces the canonical copy with the latest commit of the source.
@@ -99,5 +100,5 @@ session.
 | `<name> is in the canonical directory but not in the lock file` | The CLI did not install it. Ask the user before you remove it. |
 | `<name> is in the lock file but not in the canonical directory` | Add the skill again from its source. |
 | `<path> is a broken link` | The skill was removed. Delete only that link. |
-| `<path> has no link for <name>` | Add the skill again with `-a` for that harness. |
+| `<path> has no link for <name>` | Add the skill again with an `-a` option for that harness. |
 | A harness does not list a new skill | Start a new session. A harness reads the skills at the start. |
