@@ -40,8 +40,8 @@ report the limitation. Do not silently change the model or effort.
 Require the job to report URLs, page titles, visible results, errors, and
 unknowns.
 
-The assignment is complete when it names the target, steps, prohibited actions,
-stop condition, and required evidence.
+The assignment is complete when it states the sites or applications, the
+steps, the prohibited actions, the stop condition, and the evidence to collect.
 
 ## Dispatch
 
@@ -109,6 +109,6 @@ Keep pushes, pull requests, deployments, merges, and other external writes
 within the user's authority. Report the verified result and the remaining
 uncertainty to the user.
 
-The delegation is complete when the report gives the verified result and
+The delegation is complete when the report gives the verified result and the
 remaining uncertainty. It is also complete when the report names the approval,
 sign-in, or host limitation that stopped the job.
