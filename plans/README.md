@@ -45,6 +45,9 @@ stops only at a valid stop state.
   owner, and verified git state. The execution log retains dated history.
 - Evidence records exact counts and names. A check that could not run is
   `UNVERIFIED` instead of green.
+- A test in the repository suite proves each behavior change. The proof
+  root holds short records, not tests, scripts, or source copies. Install
+  the `testing` skill with this skill.
 - Execution repairs the pockets of complexity it reveals at their owning
   seams, and routes each repair through the ledger.
 - The last task deletes the plan when its final pull request merges. A

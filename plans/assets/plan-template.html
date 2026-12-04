@@ -1205,7 +1205,7 @@
         <tr><th>ID</th><th>Task</th><th>Status</th><th>Evidence</th></tr>
       </thead>
       <tbody>
-        <tr id="AB0" data-status="todo"><td>AB0</td><td>Baseline: pin the baseline commit, create the proof root, author the verifier red, capture fail-before evidence. No production behavior changes.</td><td><code>todo</code></td><td></td></tr>
+        <tr id="AB0" data-status="todo"><td>AB0</td><td>Baseline: pin the baseline commit, create the proof root, record the baseline counts of the suite tests that cover the affected behavior. No production behavior changes.</td><td><code>todo</code></td><td></td></tr>
         <tr id="AB1" data-status="todo"><td>AB1</td><td>First implementation task.</td><td><code>todo</code></td><td></td></tr>
         <tr id="AB9" data-status="todo"><td>AB9</td><td>Cleanup after the final pull request merges: delete this plan, its proof root, and its index entry. Archive instead only when the repository keeps an archive.</td><td><code>todo</code></td><td></td></tr>
       </tbody>
@@ -1217,18 +1217,21 @@
 
     <h3 id="task-AB0">AB0 Baseline</h3>
     <ul>
-      <li><strong>Problem:</strong> the plan needs a pinned baseline, a red
-        verifier, and fail-before evidence.</li>
+      <li><strong>Problem:</strong> the plan needs a pinned baseline and the
+        baseline result of the suite tests that cover the affected
+        behavior.</li>
       <li><strong>Owning seam and paths:</strong> this plan and
         <code>proof/plan-slug/</code>.</li>
       <li><strong>Steps:</strong> pin the baseline commit, create the proof
-        root, author the verifier red, capture fail-before evidence.</li>
-      <li><strong>Acceptance:</strong> the verifier reports its failing
-        baseline count with no production behavior change.</li>
-      <li><strong>Fail-before:</strong> the verifier reports red before any
-        implementation task.</li>
-      <li><strong>Verification:</strong> run the verifier and record its
-        summary line.</li>
+        root, run the suite tests for the affected behavior, record the
+        counts.</li>
+      <li><strong>Acceptance:</strong> the proof file records the baseline
+        commit, the test command, and the exact counts, with no production
+        behavior change.</li>
+      <li><strong>Fail-before:</strong> not applicable, because each later
+        task adds its own failing test.</li>
+      <li><strong>Verification:</strong> run the recorded test command and
+        compare the counts.</li>
     </ul>
 
     <h3 id="task-AB1">AB1 First implementation task</h3>
@@ -1238,8 +1241,8 @@
       <li><strong>Steps:</strong> numbered actions.</li>
       <li><strong>Acceptance:</strong> named tests or measurable state
         assertions.</li>
-      <li><strong>Fail-before:</strong> the check that must fail before the
-        change.</li>
+      <li><strong>Fail-before:</strong> the suite test that must fail before
+        the change.</li>
       <li><strong>Verification:</strong> exact commands.</li>
     </ul>
 
@@ -1273,8 +1276,10 @@ Read history only for a named evidence question.
 If compaction happens, continue from the plan and git state rather than
 restarting. Loop: run independent tasks in parallel. Mark each running task
 in_progress with its named owner and its own worktree and branch. A task
-starts only when its dependencies are terminal. For each task, implement at
-the owning seam, capture fail-before evidence, run the verification commands,
+starts only when its dependencies are terminal. For each task, use the
+testing skill. When the task changes behavior, change the suite test that
+owns the behavior and record its failure first. Then implement at the
+owning seam, run the verification commands,
 commit the work per the commit policy, write the proof file, append the
 execution log with the work commit, mark the task terminal with
 evidence, commit the plan update the same way, then start the next eligible

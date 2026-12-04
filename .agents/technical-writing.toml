@@ -118,6 +118,7 @@ scan = [
   "plans/**/*.md",
   "plans/**/*.html",
   "technical-writing/**/*.md",
+  "testing/**/*.md",
 ]
 exclude = [
   ".git/**",

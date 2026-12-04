@@ -26,7 +26,7 @@
 | pr | The skill identifier for the AgentStation local pull-request gate. | | Approved | `pr/SKILL.md` |
 | pre-PR gate | The autoreview gate that runs before authors publish or update a pull request. | | Approved | `autoreview/SKILL.md` |
 | project glossary | The repository-level `GLOSSARY.md` file that defines approved technical terms. | terminology list | Approved | `technical-writing/references/glossary.md` |
-| proof root | The directory beside a plan that holds its evidence artifacts, one file per task. | | Approved | `plans/references/structure.md` |
+| proof root | The directory beside a plan that holds its evidence records, one file per task. | | Approved | `plans/references/structure.md` |
 | seam | A language-native boundary that owns one domain concept and its contract. | | Approved | `plans/references/architecture.md` |
 | status ledger | The plan table that holds one status row per task. | task ledger | Approved | `plans/references/structure.md` |
 | stale ignore | An `//goago:ignore` directive that suppressed no finding in the run. | | Approved | `goago/SKILL.md` |
@@ -35,4 +35,6 @@
 | strict mode | The technical-writing mode for procedures, runbooks, safety text, and controlled errors. | strict-mode | Approved | `technical-writing/SKILL.md` |
 | technical writing | Developer-facing prose that explains technical behavior or guides a technical task. | | Approved | `technical-writing/SKILL.md` |
 | technical-writing | The skill identifier for the AgentStation technical-writing system. | | Approved | `technical-writing/SKILL.md` |
+| testing | The skill identifier for the AgentStation rules for tests that prove behavior. | | Approved | `testing/SKILL.md` |
+| repository suite | The set of automated tests that the repository checks run. | | Approved | `testing/SKILL.md` |
 | codex-delegation | The skill that runs computer use and browser use on Codex from Claude Code or Antigravity. | | Approved | `codex-delegation/SKILL.md` |

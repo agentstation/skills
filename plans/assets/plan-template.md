@@ -62,7 +62,7 @@ Promote this plan to `active` only when every item holds:
 
 | ID | Task | Status | Evidence |
 |---|---|---|---|
-| AB0 | Baseline: pin the baseline commit, create the proof root, author the verifier red, capture fail-before evidence. No production behavior changes. | `todo` | |
+| AB0 | Baseline: pin the baseline commit, create the proof root, record the baseline counts of the suite tests that cover the affected behavior. No production behavior changes. | `todo` | |
 | AB1 | First implementation task. | `todo` | |
 | AB9 | Cleanup after the final pull request merges: delete this plan, its proof root, and its index entry. Archive instead only when the repository keeps an archive. | `todo` | |
 
@@ -70,15 +70,16 @@ Promote this plan to `active` only when every item holds:
 
 ### AB0 Baseline
 
-- Problem: the plan needs a pinned baseline, a red verifier, and
-  fail-before evidence.
+- Problem: the plan needs a pinned baseline and the baseline result of
+  the suite tests that cover the affected behavior.
 - Owning seam and paths: this plan and `proof/plan-slug/`.
-- Steps: pin the baseline commit, create the proof root, author the
-  verifier red, capture fail-before evidence.
-- Acceptance: the verifier reports its failing baseline count with no
-  production behavior change.
-- Fail-before: the verifier reports red before any implementation task.
-- Verification: run the verifier and record its summary line.
+- Steps: pin the baseline commit, create the proof root, run the suite
+  tests for the affected behavior, record the counts.
+- Acceptance: the proof file records the baseline commit, the test
+  command, and the exact counts, with no production behavior change.
+- Fail-before: not applicable, because each later task adds its own
+  failing test.
+- Verification: run the recorded test command and compare the counts.
 
 ### AB1 First implementation task
 
@@ -86,7 +87,7 @@ Promote this plan to `active` only when every item holds:
 - Owning seam and paths: module and files.
 - Steps: numbered actions.
 - Acceptance: named tests or measurable state assertions.
-- Fail-before: the check that must fail before the change.
+- Fail-before: the suite test that must fail before the change.
 - Verification: exact commands.
 
 ### AB9 Cleanup
@@ -115,8 +116,10 @@ Read history only for a named evidence question.
 If compaction happens, continue from the plan and git state rather than
 restarting. Loop: run independent tasks in parallel. Mark each running task
 in_progress with its named owner and its own worktree and branch. A task
-starts only when its dependencies are terminal. For each task, implement at
-the owning seam, capture fail-before evidence, run the verification commands,
+starts only when its dependencies are terminal. For each task, use the
+testing skill. When the task changes behavior, change the suite test that
+owns the behavior and record its failure first. Then implement at the
+owning seam, run the verification commands,
 commit the work per the commit policy, write the proof file, append the
 execution log with the work commit, mark the task terminal with
 evidence, commit the plan update the same way, then start the next eligible

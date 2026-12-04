@@ -135,7 +135,7 @@ acting. Follow higher-priority instructions when they change the plan.
 - Owning seam and paths: module and files.
 - Steps: numbered actions.
 - Acceptance: named tests or measurable state assertions.
-- Fail-before: the check that must fail before the change.
+- Fail-before: the suite test that must fail before the change.
 - Verification: exact commands.
 ```
 
@@ -143,8 +143,9 @@ In an HTML plan, the task heading or its wrapper carries
 `id="task-<ID>"`, so the ledger row and the task block link to each other.
 
 Write acceptance as falsifiable state assertions. Name literal test
-functions where they exist. One task is one pull request unless its row
-permits a mechanical split.
+functions where they exist. When no suite test can show the failure, the
+fail-before line names the probe or measurement and gives the reason. One
+task is one pull request unless its row permits a mechanical split.
 
 A task block may link to its complete contract in the proof root. State
 that the linked acceptance criteria remain part of the completion gate.
@@ -184,10 +185,15 @@ Moving entries does not permit rewriting or discarding them.
 ## Evidence rules
 
 - Record exact counts and named checks. "Tests pass" is not evidence.
+- Prove each behavior change with a test in the repository suite. Use the
+  `testing` skill when you add or change a test.
 - Mark a check that could not run `UNVERIFIED`, with the reason and the
-  merge source of truth. An absent verifier is not a pass.
-- Capture fail-before evidence before the fix lands.
-- Keep rejected and inconclusive runs in the proof root. They prove the
+  merge source of truth. A check that did not run is not a pass.
+- Capture fail-before evidence before the fix lands. Run the new or changed
+  suite test and record its failure.
+- Use a probe or a measurement only when a suite test cannot give the
+  evidence. Record its command and its result.
+- Record rejected and inconclusive runs in the proof file. They prove the
   method.
 - For a measurement, split the raw data file from the verdict file.
 - Bind a result to its tested commit or dirty-source inventory. Identify
@@ -197,15 +203,31 @@ Moving entries does not permit rewriting or discarding them.
 
 The proof root is `proof/<plan-slug>/` beside the plan file. Derive the slug
 from the plan filename so the mapping stays mechanical. Write one proof file
-per task, named by the task ID in lower case. A closeout proof records the
-branch, head commit, pull request, verification commands with output, and
-the check roster.
+per task, named by the task ID in lower case. A proof file records the
+tested commit, each verification command, and its exact counts. It also
+records the failing result and the passing result of each new or changed
+test. A closeout proof records the branch, head commit, pull request,
+verification commands with their results, and the check roster.
+
+The proof root holds records, not work. The tests in the repository suite
+are the proof. Do not put these items in the proof root:
+
+- A test or a test fixture. It belongs in the repository suite.
+- A script, such as a verifier script or a script that edits a file.
+- A copy of a source file or a source tree. A commit ID identifies source.
+- A dependency cache or build output.
+- A complete log that a recorded command can produce again. Record the
+  command, the counts, and the lines that show the failure.
+
+A plan that already has a verifier script keeps it until the plan closes.
+Put each new check in the repository suite, not in that script.
 
 ## Size rules
 
-A plan has no size limit. Keep the plan a thin control plane and the proof
-root thick. Narrative evidence goes to the proof root because of its type,
-not its size.
+A plan has no size limit. Keep the plan a thin control plane. Narrative
+evidence goes to the proof root because of its type, not its size. Keep
+each proof file short. It points to the tests and the commits that hold the
+detail.
 
 - Put current state and the ledger before detailed task content. In HTML,
   source lines for styles and scripts do not count as visible content.
@@ -230,19 +252,20 @@ Add these sections when the plan needs them:
 - Patterns to preserve: an anti-regression list of existing behavior the
   plan must not break.
 - Test matrix: `Dimension | Required cases` for broad behavioral coverage.
-- Verifier contract: a named script with a fixed condition count and the
-  output shape `Summary: N passed, M failed`. Author it red in phase 0,
-  tabulate the expected count per phase, and state the terminal count that
-  defines done.
+- Test target: the named suite tests or the suite command that defines
+  done. Record its baseline result in phase 0, and list the tests that each
+  phase adds. State the terminal result that defines done.
 - Coordination: precedence against sibling plans and specs. Name which
   document wins on disagreement.
 
 ## Campaign and single session modes
 
 A campaign plan spans several pull requests. It requires phase 0: pin the
-baseline commit, create the proof root, author the verifier red, capture
-fail-before evidence, and change no production behavior. Record each ledger
-transition per the commit convention in [`execution.md`](execution.md).
+baseline commit, create the proof root, and run the suite tests that cover
+the affected behavior. Record the baseline counts, and change no production
+behavior. Each later task adds its own failing test before its change.
+Record each ledger transition per the commit convention in
+[`execution.md`](execution.md).
 
 A single session plan delivers one pull request. It may use a flat task
 list and update the ledger at completion. It keeps the same sections and

@@ -26,8 +26,10 @@ Read history only for a named evidence question.
 If compaction happens, continue from the plan and git state rather than
 restarting. Loop: run independent tasks in parallel. Mark each running task
 in_progress with its named owner and its own worktree and branch. A task
-starts only when its dependencies are terminal. For each task, implement at
-the owning seam, capture fail-before evidence, run the verification commands,
+starts only when its dependencies are terminal. For each task, use the
+testing skill. When the task changes behavior, change the suite test that
+owns the behavior and record its failure first. Then implement at the
+owning seam, run the verification commands,
 commit the work per the commit policy, write the proof file, append the
 execution log with the work commit, mark the task terminal with
 evidence, commit the plan update the same way, then start the next eligible
@@ -53,23 +55,29 @@ branch, and the completion gate exactly.
    you cannot attribute.
 4. Resume every `in_progress` task first. Then start every eligible `todo`
    task, per [Parallel execution](#parallel-execution).
-5. Read the task's files before you edit. Implement at the owning seam.
+5. Read the task's files and the tests that cover them before you edit.
    Load the task contract and relevant proof, not the whole history.
-6. Capture fail-before evidence, then run the task's verification
+6. Load the `testing` skill. Change or add the suite test that owns the
+   behavior. Run it, and record its failure as fail-before evidence. When
+   the task changes no behavior, record that fact and add no test.
+7. Implement at the owning seam, then run the task's verification
    commands.
-7. Commit the work per the commit convention.
-8. Write the task's proof file. Append a short execution entry with a proof
+8. Commit the work per the commit convention.
+9. Write the task's proof file. Append a short execution entry with a proof
    link, work commit, and test counts. Replace Current resume state. Do not
    append to it.
-9. Set the task terminal with evidence in the ledger row. Commit the
-   plan update per the commit convention.
-10. Task completion is a checkpoint, not the goal. Continue with the
+10. Set the task terminal with evidence in the ledger row. Commit the
+    plan update per the commit convention.
+11. Task completion is a checkpoint, not the goal. Continue with the
     next task until the plan reaches a valid stop state.
 
 When a verification fails, capture the exact failure in the proof file.
 Reduce it to a focused command, and fix the root cause at the owning seam.
-Rerun the focused check, the task verification, and the verifier before
-you continue.
+Rerun the focused check and the task verification before you continue.
+
+Do the work in the repository, not in the proof root. Do not write a
+script for a check that a suite test can do. Edit a plan or a source file
+directly, and use `scripts/plans check` to verify an HTML plan.
 
 ## Parallel execution
 

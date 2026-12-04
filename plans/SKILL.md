@@ -46,6 +46,9 @@ Markdown is the fallback when the repository requires it.
   commands, or a measurable observation.
 - Keep one status token per ledger cell, with the proof in the evidence
   cell.
+- Prove each behavior change with a test in the repository suite, and use
+  the `testing` skill for it. Keep tests, scripts, and source copies out of
+  the proof root.
 - Prioritize parallelism. Run independent tasks at the same time, each
   `in_progress` with a named owner and its own worktree. A task waits only
   on a real dependency.
