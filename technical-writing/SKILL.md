@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: Use this skill before you write or edit developer-facing prose. Artifacts include a response, README, docstring, comment, error message, PR, issue, release notes, runbook, API text, prompt, tool description, technical web page, and agent message. Use it when a request asks to write, rewrite, tighten, shorten, or proofread technical text. Use it when a draft reads like generated filler or AI slop. Do not use it for marketing, fiction, or other voice-led prose.
+description: Controlled technical English for developer-facing prose. Use before you write, edit, tighten, or proofread a response, README, comment, error message, PR, release note, runbook, prompt, or other technical text, and when a draft reads like generated filler or AI slop. Do not use for voice-led prose such as marketing or fiction.
 ---
 
 # Technical writing
