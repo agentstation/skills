@@ -83,9 +83,9 @@ Before a Go code change or review, inspect `go.mod` for this module tool:
 tool github.com/agentstation/goago/cmd/goago
 ```
 
-Also check `go.mod` for legacy `github.com/agentstation/ago/cmd/ago`, and check
-repository instructions for a global `goago` command. Install goago or add a
-policy only when the user requests adoption.
+Also inspect `go.mod` for the legacy `github.com/agentstation/ago/cmd/ago` tool.
+Read the repository instructions for a global `goago` command. Install goago or
+add a policy only when the user requests adoption.
 
 When the repository uses goago or ago, read
 [`references/goago-policy.md`](references/goago-policy.md) before you choose a
@@ -115,7 +115,7 @@ required behavior, or violate project policy. Read its `explain` output before
 you skip it.
 
 The change is complete when each edited file follows the target version and
-active policy, or when a review-only request needs no edit.
+the active policy. For a review with no requested change, no edit is necessary.
 
 ## Verify the result
 
