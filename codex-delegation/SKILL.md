@@ -1,6 +1,6 @@
 ---
 name: codex-delegation
-description: Run a computer-use or browser-use task on Codex from Claude Code, Antigravity, or another harness that is not Codex, or manage an existing Codex job for that task. Use when the parent session must operate a browser, a website, or a desktop application. Do not use for code implementation, investigation, rescue, code review, model advice, Codex product questions, or structured autoreview.
+description: Run a computer-use or browser-use task on Codex from a harness that is not Codex, or manage that Codex job. Use when the parent session must operate a browser, a website, or a desktop application. Do not use for code implementation, investigation, rescue, code review, model advice, Codex product questions, or structured autoreview.
 compatibility: Requires an authenticated Codex CLI. Browser use requires Google Chrome and chrome-devtools-mcp. Desktop computer use requires macOS and one approval by the owner for each application.
 ---
 
