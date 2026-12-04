@@ -111,7 +111,9 @@ is one list item:
     data migration, a wire or storage format change, and an external write.
 
 The gate is complete when the pull request is open with the result of steps 3
-to 5 in its body. Step 10 applies later, at the merge.
+to 5 in its body. It is also complete when the report names the missing key,
+failed step, or red-stop issue that stopped the gate. Step 10 applies later, at
+the merge.
 
 Use the installed `gh` skill for `gh` output, pagination, and repository
 targeting.

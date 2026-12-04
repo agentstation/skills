@@ -64,6 +64,11 @@ never merges it.
    [sign-off](sign-off.md) commands.
 9. Do the [merge-back](#merge-back).
 
+The agent stops at step 7 until the person merges. At that stop, the report
+gives the green run URL and the head SHA. The hotfix is complete when the
+sign-off condition holds and the merge-back is complete. It is also complete
+when the report names the step that failed.
+
 ## Merge-back
 
 After a hotfix merge, `<promoted>` holds commits that `<base>` does not hold.
@@ -93,4 +98,5 @@ The batch run skips until `<base>` contains the promoted tip.
 4. Run `pr.run-now`.
 
 The merge-back is complete when `<base>` contains the promoted tip and
-`pr.run-now` started a batch run.
+`pr.run-now` started a batch run. It is also complete when the report names the
+step or base check that stopped the merge.

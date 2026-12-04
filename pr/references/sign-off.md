@@ -16,3 +16,6 @@ count is `0`. The count ignores a workflow change issue, which reports a
 workflow edit for review and not an outside update. Use the `pr.audit-label`
 value when the repository sets one. A `promoted: <sha>` line in a run summary
 is not evidence.
+
+If a command fails or the condition does not hold, do not write the phrase.
+Report the result of each command.
