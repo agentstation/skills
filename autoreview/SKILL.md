@@ -1,6 +1,6 @@
 ---
 name: autoreview
-description: Run an isolated second-model review before a substantive-code PR, at configured checkpoints, or when the user explicitly requests autoreview.
+description: Isolated second-model code review. Use before a substantive-code PR, at configured checkpoints, or when the user explicitly requests autoreview.
 ---
 
 # Autoreview
@@ -118,4 +118,8 @@ than N passes. Prefer a smaller change when the diff is too large.
 Removed options, such as `--profile` and `--max-passes`, stop with a one-line
 message that names the replacement.
 
-Report the reviewer, the accepted and rejected findings, and the final result.
+## Completion
+
+The review is complete when the report names the reviewer, each accepted or
+rejected finding, and the final result. The final result is a clean exit, a
+skipped gate, or a stop with its reason.
