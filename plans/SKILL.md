@@ -82,8 +82,7 @@ and stop only at a valid stop state defined in
   For an HTML plan or index, `scripts/plans check` exits `0`. The index lists
   each plan that is not terminal.
 - **Execute or resume:** the plan reaches a valid stop state in
-  [`references/execution.md`](references/execution.md). The ledger, execution
-  log, and Current resume state match verified git state.
-- **Close:** the cleanup task finishes per
-  [`references/execution.md`](references/execution.md) after the final pull
-  request merges.
+  [`references/execution.md`](references/execution.md). The ledger, the
+  execution log, and Current resume state agree with the verified git state.
+- **Close:** after the merge of the final pull request, the cleanup task in
+  [`references/execution.md`](references/execution.md) is complete.
