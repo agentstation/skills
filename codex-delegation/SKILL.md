@@ -40,6 +40,9 @@ report the limitation. Do not silently change the model or effort.
 Require the job to report URLs, page titles, visible results, errors, and
 unknowns.
 
+The assignment is complete when it names the target, steps, prohibited actions,
+stop condition, and required evidence.
+
 ## Dispatch
 
 ### Browser use
@@ -81,7 +84,8 @@ not change Codex settings.
 For Claude Code, `openai/codex-plugin-cc` is an alternative for a job that
 must run in the background. Read
 [the native plugin procedure](references/native-plugin.md) first. For another
-harness, do not invent plugin commands, model switching, or message channels.
+harness, use only `scripts/codex-browser` or `scripts/codex-desktop`. Do not
+invent plugin commands, model switching, or message channels.
 
 If the native plugin cannot express the task, read
 [the companion constraints](references/companion.md) before direct companion
@@ -104,3 +108,7 @@ the structured `autoreview` helper.
 Keep pushes, pull requests, deployments, merges, and other external writes
 within the user's authority. Report the verified result and the remaining
 uncertainty to the user.
+
+The delegation is complete when the report gives the verified result and
+remaining uncertainty. It is also complete when the report names the approval,
+sign-in, or host limitation that stopped the job.

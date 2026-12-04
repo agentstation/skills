@@ -28,9 +28,6 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" status --cwd /absolute/
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" result --cwd /absolute/repository task-identifier
 ```
 
-Save long task text in a file. Ask Codex to read that file first. Keep the
-assignment's steps, prohibited actions, and evidence requirements in that file.
-
-Check job state through the supported interface after an interrupted call.
-Never treat a timeout or a stale log as proof that the job stopped. Do not
-launch a duplicate job until the interface confirms the existing job's state.
+Follow [Prepare the assignment](../SKILL.md#prepare-the-assignment) for long
+task files. Follow [Manage and verify](../SKILL.md#manage-and-verify) after an
+interrupted call.
