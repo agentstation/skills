@@ -51,8 +51,8 @@ rhythm, emphasis, or persuasion.
 11. Complete the human checks in
    [`references/conformance.md`](references/conformance.md).
 
-For short technical conversation, apply the rules and human checks without a
-linter call.
+For short technical conversation, apply the rules and final check without a
+tool call.
 
 ## Modes
 
@@ -71,6 +71,3 @@ A durable artifact or conformance claim passes only when:
 - The text preserves protected content and approved terms.
 - A rewrite preserves precision or states why a rule cannot apply.
 - A reviewer completes the conformance checks.
-
-A short technical conversation passes when the rules and human checks hold
-without a linter call.
