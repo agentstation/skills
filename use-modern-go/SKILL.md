@@ -1,6 +1,6 @@
 ---
 name: use-modern-go
-description: Use this skill for any task that writes, modifies, reviews, fixes, or refactors Go source, tests, module files, or tooling. Invoke it when the user requests a Go feature, bug fix, migration, performance change, code review, test change, dependency update, or cleanup, even if they do not mention Go style. Do not invoke it only to read, explain, or answer questions about existing Go code.
+description: Modern Go inside the version and policy of the repository. Use before you write, change, or review Go source, tests, module files, or Go tooling, also when the request does not mention Go style.
 license: Apache-2.0. See LICENSE.upstream for complete terms.
 compatibility: Requires Go 1.25 or automatic toolchain switching. The modern-guidelines wrapper needs network access and writes to a user cache on its first run.
 metadata:
@@ -23,10 +23,13 @@ repository's compatibility, behavior, and policy boundaries.
 4. Read the affected source, tests, callers, interfaces, and recent changes.
 5. State the current behavior and the behavior that the task requires.
 
-Do not use a feature only because the local toolchain accepts it. The affected
-module's declared Go version is the default compatibility boundary.
+The contract is complete when you can state the target Go version of each
+affected module and both behaviors.
 
-For a review or diagnosis, inspect and report. Do not edit unless the request
+The declared Go version of the affected module is the default compatibility
+boundary. A feature that only the local toolchain accepts is outside it.
+
+For a review or diagnosis, inspect and report. Edit only when the request
 includes a change.
 
 ## Read modern Go guidance
@@ -56,7 +59,7 @@ If no target file exists, pass the known version:
 sh "<skill-directory>/scripts/run-tool.sh" list --go-version 1.24
 ```
 
-Read the complete output. Do not filter or truncate it. Older entries can
+Read the complete output, with no filter and no truncation. Older entries can
 still apply to the target version.
 
 Request details only for a relevant guideline:
@@ -68,6 +71,9 @@ sh "<skill-directory>/scripts/run-tool.sh" explain guideline-id
 If files use different module versions, run `list` once for each version. If
 the command is unavailable, use repository evidence and report the skipped
 guidance check.
+
+This step is complete after you read the `list` output for each target
+version, or when the report names the skipped check.
 
 ## Resolve the goago policy
 
@@ -84,7 +90,7 @@ command only when repository instructions require it. Read the nearest
 A goago policy file is optional. The pinned goago version supplies built-in
 defaults when no policy file exists.
 
-Do not install goago or add a policy unless the user requests adoption. If the
+Install goago or add a policy only when the user requests adoption. If the
 `goago` Agent Skill is available, use its complete remediation workflow.
 
 When the repository owns a goago command, discover the resolved policy before
@@ -99,9 +105,12 @@ Use each `rules[].enabled` value as the active restriction set. Also read
 A `built-in` rule source is a complete policy, not a
 missing policy. A `config` rule source records the selected policy file.
 
-An active goago restriction takes priority over a modern form. For example, do
-not use expression-based `new` when `no-new-expr` is active. Keep a generic
+An active goago restriction takes priority over a modern form. For example, an
+active `no-new-expr` rule excludes expression-based `new`. Keep a generic
 operation as a package function when `no-generic-methods` is active.
+
+This step is complete when you know the goago command form and the active
+rules. It is also complete when the module declares no goago tool.
 
 If the module still pins `github.com/agentstation/ago/cmd/ago`, use `go tool ago`
 until the user requests migration. Read legacy `.ago.yml` and `.ago.yaml`
@@ -115,7 +124,8 @@ ago before v0.2.0 do not include the `policy` JSON metadata.
 - Prefer the simplest form that keeps control flow, ownership, and data visible.
 - Preserve behavior, exported APIs, wire formats, and error identity unless
   the task changes them.
-- Keep the smallest coherent change. Do not modernize unrelated code.
+- Keep the smallest coherent change. Modernize only the code that the task
+  changes.
 - Prefer the standard library when it provides the required contract.
 - Keep ownership with the package or type that owns the domain concept.
 - Do not edit generated, vendored, or third-party code directly.
@@ -146,4 +156,6 @@ Read the JSON `errors` field before you change source after status 2.
 Fix source when the selected goago policy reports a finding. Do not weaken the
 policy or add a suppression only to make the check pass.
 
-Report the checks, results, skipped checks, and remaining uncertainty.
+The verification is complete when each check has a result or a reported
+reason for the skip. Report the checks, results, skipped checks, and remaining
+uncertainty.
