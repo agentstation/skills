@@ -67,8 +67,8 @@ the gate in order:
 6. Push with `git push origin HEAD:refs/heads/<branch>`.
 7. Run `gh pr create --base develop`.
 
-A hotfix, a merge-back and a sign-off have their own sections in
-[`SKILL.md`](SKILL.md). An agent merges only to the pull-request base. A person
+A Dependabot pull request, a hotfix, a merge-back and a sign-off have their
+own procedures in [`references/`](references/). An agent merges only to the pull-request base. A person
 with merge authority merges each hotfix pull request to the promoted branch.
 
 ## Worked case: a Dependabot security update

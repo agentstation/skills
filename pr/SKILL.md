@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Run the local pull-request gate and open the pull request in a repository with no remote pull-request CI. Use before you push a branch or run gh pr create in a repository whose AGENTS.md sets pr.* keys. Also use for a Dependabot pull request, a hotfix to the promoted branch, a merge-back, or a sign-off that depends on a green batch. Do not use for a repository that runs CI on each pull request.
+description: Local pull-request gate for a repository whose AGENTS.md sets pr.* keys and has no remote pull-request CI. Use there before you push a branch or run gh pr create, and for a Dependabot pull request, a hotfix, a merge-back, or a green-batch sign-off.
 compatibility: Requires git, the GitHub CLI (gh), and the autoreview skill.
 ---
 
@@ -10,8 +10,8 @@ The repository has no remote CI on a pull request. This gate is the only check
 before the merge. A scheduled batch run tests the base branch later and moves
 the promoted branch to a green commit.
 
-Run every step in order. Stop and report when a step fails. Do not open the
-pull request with a failed or skipped step.
+Run each step in order. When a step fails, stop and report. Open the pull
+request only after each step ran and passed.
 
 ## Configuration
 
@@ -39,8 +39,8 @@ is one list item:
 
 - Replace `{base}` in a command value with the gate base ref. The gate base ref
   is `origin/<pr.base>`, or `origin/<pr.promoted>` for a hotfix.
-- If a required key has no value, stop and report the key. Do not guess a
-  command.
+- Each gate command comes from its key. If a required key has no value, stop
+  and report the key.
 - The batch rules apply when `pr.promoted` has a value other than `pr.base`.
   Without that value, run only the [gate](#gate) and skip each batch rule.
   The batch rules are the red stop, the base check, "run now", sign-off,
@@ -59,7 +59,7 @@ is one list item:
    git rebase origin/<base>
    ```
 
-   Do not rebase a merge-back branch. It needs a true merge.
+   Skip this step for a merge-back branch, which needs a true merge.
 3. Run `pr.check`. Then run `pr.test`.
 4. Run the drills. For a selector command, run it. For `<path>: <command>`
    items, run each command whose path the change touches. List the changed
@@ -110,6 +110,9 @@ is one list item:
     one-way-door change is a change that a revert cannot undo. Examples are a
     data migration, a wire or storage format change, and an external write.
 
+The gate is complete when the pull request is open with the result of steps 3
+to 5 in its body. Step 10 applies later, at the merge.
+
 Use the installed `gh` skill for `gh` output, pagination, and repository
 targeting.
 
@@ -157,145 +160,25 @@ gh pr view <n> --json baseRefName --jq .baseRefName
 ```
 
 - Merge only when the output equals `<base>`.
-- If the command fails or prints another branch, do not merge. Report the pull
+- If the command fails or prints another branch, stop and report the pull
   request and its base.
 - Do not use the admin bypass. GitHub can apply the bypass to an admin merge
   with no `--admin` flag, so the base check is the guard.
 - A person with merge authority merges each pull request to `<promoted>`.
 
-## Dependabot
+## Other procedures
 
-The orchestrator session of each repository owns its Dependabot pull requests.
+Each case has its own procedure. Read the file before the first command of the
+case. The sign-off, the hotfix, and the merge-back are batch rules.
 
-1. Security updates always target the default branch. Dependabot applies
-   `target-branch` only to version updates. Retarget each security-update pull
-   request to the base:
-
-   ```bash
-   gh pr edit <n> --base <base>
-   ```
-
-2. Get the branch without an install. Do not install a Dependabot change on the
-   local machine. Do not run the package manager, the tests, or the build:
-
-   ```bash
-   gh pr checkout <n>
-   ```
-
-3. Run autoreview on the diff only. A Dependabot diff holds only manifests,
-   lock files, or workflows. The pre-PR gate skips it, so run the manual branch
-   review directly:
-
-   ```bash
-   git fetch origin <base>
-   "$AUTOREVIEW" --mode branch --base origin/<base>
-   ```
-
-4. Apply the red stop. While a red batch issue is open, do not merge.
-5. Apply the [base check](#base-check). Then merge to the base with the
-   repository merge method. The batch run tests the change on a runner.
-
-## Sign-off
-
-A sign-off that depends on CI uses the phrase "subject to a green batch that
-contains the commit". Before you write that phrase for a commit, run:
-
-```bash
-git fetch origin <promoted>
-git merge-base --is-ancestor <sha> origin/<promoted>
-gh issue list --label ci-main-audit --state open --json title --jq '[.[]|select(.title|startswith("main audit: workflow change")|not)]|length'
-```
-
-The condition holds only when `merge-base --is-ancestor` exits 0 and the issue
-count is `0`. The count ignores a workflow change issue, which reports a
-workflow edit for review and not an outside update. Use the `pr.audit-label`
-value when the repository sets one. A `promoted: <sha>` line in a run summary
-is not evidence.
-
-## Hotfix
-
-A hotfix goes on top of the promoted branch. It does not start from a release
-tag. A green hotfix does not go to `<promoted>` automatically. A person with
-merge authority merges the hotfix pull request with a merge commit. The agent
-never merges it.
-
-1. Branch from the promoted tip:
-
-   ```bash
-   git fetch origin <promoted>
-   git switch -c hotfix/<name> origin/<promoted>
-   ```
-
-2. Run the [gate](#gate) steps 1 to 6 with `origin/<promoted>` as the base.
-   The manual review rule of step 5 applies:
-
-   ```bash
-   "$AUTOREVIEW" --gate pre-pr --mode auto --base origin/<promoted>
-   ```
-
-3. Push with `git push origin HEAD:refs/heads/hotfix/<name>`.
-4. Open a ready pull request to the promoted branch, with the autoreview output
-   in its body:
-
-   ```bash
-   gh pr create --base <promoted> --head hotfix/<name> --title "<title>" --body-file <file>
-   ```
-
-5. Start the CI workflow on the branch and watch it. A red `hotfix/*` run gets
-   no retry and no issue:
-
-   ```bash
-   gh workflow run ci.yml --ref hotfix/<name>
-   gh run list --workflow ci.yml --branch hotfix/<name> --event workflow_dispatch -L 1 --json databaseId,headSha,status,url
-   gh run watch <run-id> --exit-status
-   ```
-
-   Use the `pr.ci-workflow` value when the repository sets one. If the run is
-   red, fix the branch, run the gate again, push, and start a new run.
-6. Make sure that the green run tested the merge result. The run `headSha`
-   must equal the pull-request head. The promoted tip must be an ancestor of
-   that head:
-
-   ```bash
-   gh pr view <n> --json headRefOid --jq .headRefOid
-   git fetch origin <promoted>
-   git merge-base --is-ancestor origin/<promoted> <head-sha>
-   ```
-
-   If `<promoted>` moved, merge `origin/<promoted>` into the hotfix branch.
-   Then run gate steps 3 to 5 with `origin/<promoted>` as the base, push, and
-   start a new run. Do not push after the green run.
-7. Ask the person with merge authority to merge the pull request with a merge
-   commit. Give the run URL and the head SHA. The batch audit checks the merge
-   commit. Its second parent must be the tested head, and its tree must equal
-   the head tree.
-8. After the merge, confirm the hotfix head with the [sign-off](#sign-off)
-   commands.
-9. Do the [merge-back](#merge-back).
-
-## Merge-back
-
-After a hotfix merge, `<promoted>` holds commits that `<base>` does not hold.
-The batch run skips until `<base>` contains the promoted tip.
-
-1. Make the merge-back branch at the promoted tip:
-
-   ```bash
-   git fetch origin <promoted>
-   sha=$(git rev-parse --short origin/<promoted>)
-   git switch -c "merge/<promoted>-$sha" origin/<promoted>
-   git push origin "HEAD:refs/heads/merge/<promoted>-$sha"
-   ```
-
-2. Open a pull request to the base. Apply the [base check](#base-check), then
-   merge. Do not rebase and do not squash:
-
-   ```bash
-   gh pr create --base <base> --head "merge/<promoted>-$sha" --title "<title>" --body-file <file>
-   gh pr view <n> --json baseRefName --jq .baseRefName
-   gh pr merge <n> --merge
-   ```
-
-3. If GitHub reports a conflict, merge `origin/<base>` into the merge-back
-   branch. Resolve the conflict, run gate steps 3 to 5, and push.
-4. Run `pr.run-now`.
+- **Dependabot pull request.** It does not use the [gate](#gate), and the
+  change gets no local install. Read
+  [`references/dependabot.md`](references/dependabot.md) before you check out
+  the branch.
+- **Sign-off.** Read [`references/sign-off.md`](references/sign-off.md) before
+  you write "subject to a green batch that contains the commit".
+- **Hotfix.** A hotfix is a fix that goes to `<promoted>` directly. Read
+  [`references/hotfix.md`](references/hotfix.md) before you make the branch. A
+  person with merge authority merges the hotfix. The agent never merges it.
+- **Merge-back.** After a hotfix merge, do the merge-back in
+  [`references/hotfix.md`](references/hotfix.md#merge-back).
