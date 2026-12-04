@@ -1,6 +1,6 @@
 ---
 name: skill-management
-description: Explain and change the global Agent Skills setup that all harnesses share. Use when the user asks which skills are installed, where a skill comes from, or how the harness links work. Also use before you add, update, remove, or edit a global skill, and when a harness does not find a skill. Do not use to write the content of a new skill or to manage skills that one project owns.
+description: Global Agent Skills setup that all harnesses share. Use before you add, update, remove, or edit a global skill. Use when the user asks which skills are installed, where a skill comes from, or how the harness links work, and when a harness does not find a skill.
 compatibility: Requires Node.js with npx for the skills CLI, and Python 3.10 or later for the inventory script.
 ---
 
@@ -31,7 +31,7 @@ The global instructions use the same idea. A harness file such as
 
 ## Read the current state
 
-Do not answer from memory. Run the inventory script in this skill directory:
+Answer from the inventory script in this skill directory, not from memory:
 
 ```bash
 scripts/skill-inventory
