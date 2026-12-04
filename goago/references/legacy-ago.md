@@ -14,7 +14,9 @@ When the user requests migration, follow the
 Replace the old module tool, commands, policy filenames, and suppression
 prefixes. Preserve the policy and each suppression reason.
 
-Legacy checks are complete when the report states the check result and any
-v0.2.0 metadata limitation. Migration is complete when the module tool,
-commands, policy files, and suppression prefixes use goago and the check is
-clean.
+A legacy check is complete when the report gives the check result. For a
+version before v0.2.0, the report also states the metadata limitation.
+
+A migration is complete when the module tool, the commands, the policy
+filenames, and the suppression prefixes use the goago name. The check must
+also be clean.

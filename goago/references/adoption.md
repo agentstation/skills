@@ -23,4 +23,4 @@ Use this procedure only when the user requests adoption or setup.
 7. Commit `go.mod`, `go.sum`, and the authorized integration files.
 
 The adoption is complete when the check target runs goago and the commit holds
-these files, plus `.goago.yml` when requested.
+these files. For a custom policy, the commit also holds `.goago.yml`.
