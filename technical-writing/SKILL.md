@@ -5,9 +5,8 @@ description: Controlled technical English for developer-facing prose. Use before
 
 # Technical writing
 
-Use a controlled writing system instead of a vague request to "write clearly."
-The linter verifies mechanical rules. A human or agent must still verify facts,
-meaning, terminology, and audience fit.
+The linter verifies mechanical rules. Verify facts, meaning, terminology, and
+audience fit yourself.
 
 Protect source content. Reproduce text exactly. During an edit, preserve every
 fact, unknown, value, identifier, and behavior. Keep conforming text unchanged
@@ -16,12 +15,9 @@ mark each inference or unknown.
 
 Start with the answer. Use direct claims instead of assistant scaffolds, stock
 phrases, restricted vocabulary, invented contrasts, or decorative conclusions.
-Report each configured occurrence.
 
-Write dead prose. Dead prose carries the facts and no voice. It has no rhythm,
-emphasis, or persuasion. Each sentence states a fact, an instruction, or a
-condition. Measure a draft by what the reader can verify, not by how the text
-sounds.
+Write dead prose. Carry facts, instructions, and conditions with no voice,
+rhythm, emphasis, or persuasion.
 
 ## Workflow
 
@@ -55,8 +51,8 @@ sounds.
 11. Complete the human checks in
    [`references/conformance.md`](references/conformance.md).
 
-For short technical conversation, apply the rules and final check without a
-tool call. For durable prose, run the linter until it passes.
+For short technical conversation, apply the rules and human checks without a
+linter call.
 
 ## Modes
 
@@ -65,7 +61,7 @@ tool call. For durable prose, run the linter until it passes.
   messages. Apply every configured limit and treat warnings as failures.
 
 Project configuration can change a mechanical rule. Record the technical or
-terminology reason. Do not weaken factual or terminology checks.
+terminology reason for each change. Do not weaken factual or terminology checks.
 
 ## Acceptance
 
@@ -76,5 +72,5 @@ A durable artifact or conformance claim passes only when:
 - A rewrite preserves precision or states why a rule cannot apply.
 - A reviewer completes the conformance checks.
 
-The linter is not an ASD-STE100 certification tool. It checks the deterministic
-subset that this skill defines.
+A short technical conversation passes when the rules and human checks hold
+without a linter call.
