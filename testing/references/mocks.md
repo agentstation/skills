@@ -1,27 +1,28 @@
 # Mocks
 
-## Where to mock
+## System boundary
 
-Mock at a system boundary only:
+A system boundary is a dependency that the project does not own:
 
 - A remote service, such as payment or email.
 - The clock and randomness.
 - A database, when a test database is not available. Prefer a test database.
 - A file system, when a temporary directory is not sufficient.
 
-Do not mock these items:
+All project code runs real in a test, and so does the contract that the test
+proves. A mock of project code asserts the structure of the code, and the
+test goes red after a refactor.
 
-- A class or module that the project owns.
-- An internal collaborator.
-- The contract that the test must prove.
+## Honest mock
 
-A mock of project code asserts the structure of the code, not its behavior.
-The test then fails after a refactor that keeps the behavior.
+- The mock response comes from a recorded response or the service
+  specification.
+- The test asserts the result of the code under test.
+- One fake serves the boundary in the full suite.
 
-## Design a boundary for a mock
+## Boundary design
 
-**Pass the dependency in.** Do not create an external client inside the
-function.
+**Pass the dependency in.**
 
 ```typescript
 // Easy to mock
@@ -29,18 +30,17 @@ function processPayment(order, paymentClient) {
   return paymentClient.charge(order.total);
 }
 
-// Hard to mock
+// Hard to mock: the function creates its client
 function processPayment(order) {
   const client = new StripeClient(process.env.STRIPE_KEY);
   return client.charge(order.total);
 }
 ```
 
-**Give each external operation its own function.** Do not use one generic
-fetch function with conditional logic.
+**Give each external operation its own function.**
 
 ```typescript
-// GOOD: a test can mock each function independently
+// GOOD: each mock returns one shape, and the test shows which operations it uses
 const api = {
   getUser: (id) => fetch(`/users/${id}`),
   getOrders: (userId) => fetch(`/users/${userId}/orders`),
@@ -52,18 +52,3 @@ const api = {
   fetch: (endpoint, options) => fetch(endpoint, options),
 };
 ```
-
-Specific functions give these results:
-
-- Each mock returns one shape.
-- The test setup has no conditional logic.
-- The test shows which operations it uses.
-- Each operation keeps its own types.
-
-## Keep a mock honest
-
-- Take the mock response from a recorded response or the service
-  specification. Do not invent its shape.
-- Assert the result of the code under test, not the calls to the mock.
-- Use one fake for the boundary in the full suite. Do not write a new mock
-  in each test.

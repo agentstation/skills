@@ -75,9 +75,7 @@ When a verification fails, capture the exact failure in the proof file.
 Reduce it to a focused command, and fix the root cause at the owning seam.
 Rerun the focused check and the task verification before you continue.
 
-Do the work in the repository, not in the proof root. Do not write a
-script for a check that a suite test can do. Edit a plan or a source file
-directly, and use `scripts/plans check` to verify an HTML plan.
+Edit a plan file directly, then run `scripts/plans check` on an HTML plan.
 
 ## Parallel execution
 

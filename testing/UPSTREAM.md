@@ -27,8 +27,11 @@ AgentStation rewrites the instructions and changes these parts:
   before it adds a test.
 - Each behavior has one owning test at one layer. `references/layers.md`
   adds the rules for duplicate layers and brittle tests.
-- `references/examples.md` adds the duplicate-layer example, and
-  `references/mocks.md` adds the section "Keep a mock honest".
+- `references/examples.md` adds the example with two owners, and
+  `references/mocks.md` adds the section "Honest mock".
+- The document structure applies `skills/productivity/writing-for-agents`
+  from the same upstream commit. Each step ends with a completion
+  criterion, and each rule has one location.
 - A test lives in the repository suite, not in a plan directory, a proof
   directory, or a separate script.
 - The skill adds rules for test deletion and for the evidence report.

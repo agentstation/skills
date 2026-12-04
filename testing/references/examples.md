@@ -1,14 +1,12 @@
-# Good and bad tests
+# Test examples
 
-The examples use TypeScript. The rules apply to each language.
+Each example shows one defect from `SKILL.md` and its repair. The examples
+use TypeScript. The rules apply to each language.
 
-## A good test
-
-A good test calls the real interface and asserts a result that a caller can
-see.
+## Sound
 
 ```typescript
-// GOOD: asserts behavior that a caller can see
+// GOOD: calls the interface and asserts a result that a caller can see
 test("user can check out with a valid cart", async () => {
   const cart = createCart();
   cart.add(product);
@@ -17,15 +15,7 @@ test("user can check out with a valid cart", async () => {
 });
 ```
 
-A good test has these properties:
-
-- It asserts behavior that a user or a caller needs.
-- It uses the public interface only.
-- It stays the same after an internal refactor.
-- Its name states the behavior, not the mechanism.
-- It makes one logical assertion.
-
-## A test coupled to the implementation
+## Coupled
 
 ```typescript
 // BAD: asserts how the code works
@@ -36,25 +26,20 @@ test("checkout calls paymentService.process", async () => {
 });
 ```
 
-These signs show the defect:
+The repair is the sound test above. It asserts the status that the caller
+gets.
 
-- The test mocks an internal collaborator.
-- The test calls a private function.
-- The test asserts call counts or call order.
-- The test fails after a refactor that keeps the behavior.
-- The test name states the mechanism.
-
-## A test that uses a side channel
+## Side channel and shape only
 
 ```typescript
-// BAD: reads the database directly
+// BAD: reads the database directly, and passes when the name is wrong
 test("createUser saves to database", async () => {
   await createUser({ name: "Alice" });
   const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
   expect(row).toBeDefined();
 });
 
-// GOOD: reads the result through the interface
+// GOOD: reads the result through the interface and asserts its value
 test("createUser makes the user retrievable", async () => {
   const user = await createUser({ name: "Alice" });
   const retrieved = await getUser(user.id);
@@ -62,10 +47,7 @@ test("createUser makes the user retrievable", async () => {
 });
 ```
 
-The first test also asserts shape only. It passes when the row holds a wrong
-name.
-
-## A tautological test
+## Tautological
 
 ```typescript
 // BAD: computes the expected value the same way as the code
@@ -81,10 +63,9 @@ test("calculateTotal sums line items", () => {
 });
 ```
 
-A snapshot that the code wrote and no person read has the same defect. A
-constant that the test asserts equal to itself has the same defect.
+A snapshot that the code wrote and no person read has the same defect.
 
-## A duplicate at a second layer
+## Two owners
 
 ```typescript
 // The owner: the pricing seam proves each discount rule.
@@ -108,5 +89,5 @@ test("POST /checkout returns the priced total", async () => {
 });
 ```
 
-The duplicate fails together with its owner and gives no new information.
+The duplicate goes red together with its owner and gives no new information.
 Each rule change then needs two test changes.

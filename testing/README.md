@@ -27,11 +27,15 @@ The skill has no scripts and no dependencies.
 
 [`SKILL.md`](SKILL.md) directs the coding agent to:
 
-1. Find and run the tests that cover the behavior.
-2. Select the seam and name it in the report.
-3. Change the owning test, or add a test when no test owns the behavior.
-4. Confirm that the test fails before the change and passes after it.
-5. Report the test names, both results, and the exact counts.
+1. Find the test that owns each behavior, and run it.
+2. Select the seam without a question to the user.
+3. Change the owner, or add one case, and see it fail on its assertion.
+4. Make the smallest change that passes the test.
+5. Do steps 3 and 4 for one behavior at a time.
+6. Run the repository checks that match the change.
+7. Report the seam, the test names, both results, and the exact counts.
+
+Each step in `SKILL.md` ends with the condition that makes it complete.
 
 The reference files hold examples of good and bad tests, the rules for
 mocks, and the procedure to repair a brittle test.

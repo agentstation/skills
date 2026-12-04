@@ -209,18 +209,20 @@ records the failing result and the passing result of each new or changed
 test. A closeout proof records the branch, head commit, pull request,
 verification commands with their results, and the check roster.
 
-The proof root holds records, not work. The tests in the repository suite
-are the proof. Do not put these items in the proof root:
+The proof root holds proof files and measurement data only. Each other
+item has an owner:
 
-- A test or a test fixture. It belongs in the repository suite.
-- A script, such as a verifier script or a script that edits a file.
-- A copy of a source file or a source tree. A commit ID identifies source.
-- A dependency cache or build output.
-- A complete log that a recorded command can produce again. Record the
-  command, the counts, and the lines that show the failure.
+| Item | Owner |
+|---|---|
+| A test or a test fixture | The repository suite. |
+| A check, or a script that does a check | A test in the repository suite. |
+| A script that edits a file | None. Edit the file directly. |
+| Source state | A commit ID. |
+| A log | The proof file, as the command, the counts, and the failure lines. |
+| A dependency cache or build output | The build tool. |
 
 A plan that already has a verifier script keeps it until the plan closes.
-Put each new check in the repository suite, not in that script.
+Each new check goes into the repository suite.
 
 ## Size rules
 
