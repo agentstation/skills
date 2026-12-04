@@ -41,6 +41,9 @@ It prints each source with its skills, the link mode of each harness, and each
 problem. It changes nothing. Exit status `1` means that a problem exists.
 `npx -y skills ls -g` gives the CLI view of the same state.
 
+The read is complete when the answer matches `scripts/skill-inventory` output,
+or reports the non-zero exit status and problem lines.
+
 ## Change the skills
 
 Run each command with `-g`. Without it, the CLI can install into the current
@@ -65,7 +68,9 @@ project.
 - A skill from a third party can contain instructions and scripts. Read a new
   skill before you add it.
 
-Run the inventory script after each change. It must report no problem.
+Run the inventory script after each change. The change is complete when
+`scripts/skill-inventory` exits 0 with no problem, or when the report names
+each remaining problem.
 
 ## Keep the CLI current
 
@@ -82,12 +87,17 @@ refreshes the cache.
 
 ## Edit a skill
 
-Do not edit a file below `~/.agents/skills`. The next update overwrites it.
+Edit a skill in its source repository. Do not edit a file below
+`~/.agents/skills`, because the next update overwrites it.
 
 1. Find the source of the skill in the inventory output.
 2. Change the skill in its source repository, and use that repository's
    checks and pull-request procedure.
 3. After the merge, update the skill and run the inventory script.
+
+The edit is complete when the source repository holds the change, the global
+copy updates, and `scripts/skill-inventory` reports no problem. Before the
+merge lands, report that the global update waits on the merge.
 
 Keep a procedure in a skill, and keep `~/.agents/AGENTS.md` short. A skill
 loads only when a task needs it, but the global instructions load in each
