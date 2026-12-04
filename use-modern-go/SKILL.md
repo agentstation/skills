@@ -83,39 +83,17 @@ Before a Go code change or review, inspect `go.mod` for this module tool:
 tool github.com/agentstation/goago/cmd/goago
 ```
 
-Use `go tool goago` when the module declares the tool. Use a global `goago`
-command only when repository instructions require it. Read the nearest
-`.goago.yml` or `.goago.yaml` when one exists.
+Also check `go.mod` for legacy `github.com/agentstation/ago/cmd/ago`, and check
+repository instructions for a global `goago` command. Install goago or add a
+policy only when the user requests adoption.
 
-A goago policy file is optional. The pinned goago version supplies built-in
-defaults when no policy file exists.
-
-Install goago or add a policy only when the user requests adoption. If the
+When the repository uses goago or ago, read
+[`references/goago-policy.md`](references/goago-policy.md) before you choose a
+Go form. An active goago restriction takes priority over a modern form. If the
 `goago` Agent Skill is available, use its complete remediation workflow.
 
-When the repository owns a goago command, discover the resolved policy before
-you choose a Go form:
-
-```sh
-go tool goago -list -format json
-```
-
-Use each `rules[].enabled` value as the active restriction set. Also read
-`policy.ruleSource`, `policy.configPath`, `policy.tests`, and `policy.exclude`.
-A `built-in` rule source is a complete policy, not a
-missing policy. A `config` rule source records the selected policy file.
-
-An active goago restriction takes priority over a modern form. For example, an
-active `no-new-expr` rule excludes expression-based `new`. Keep a generic
-operation as a package function when `no-generic-methods` is active.
-
 This step is complete when you know the goago command form and the active
-rules. It is also complete when the module declares no goago tool.
-
-If the module still pins `github.com/agentstation/ago/cmd/ago`, use `go tool ago`
-until the user requests migration. Read legacy `.ago.yml` and `.ago.yaml`
-policies too. The `goago` skill includes the migration procedure. Versions of
-ago before v0.2.0 do not include the `policy` JSON metadata.
+rules. It is also complete when the repository uses no goago or ago command.
 
 ## Make the change
 
@@ -128,12 +106,16 @@ ago before v0.2.0 do not include the `policy` JSON metadata.
   changes.
 - Prefer the standard library when it provides the required contract.
 - Keep ownership with the package or type that owns the domain concept.
-- Do not edit generated, vendored, or third-party code directly.
+- Edit only handwritten project source. Do not edit generated, vendored, or
+  third-party code directly.
 - Add a regression test when an automated test can reproduce a defect.
 
 Skip a relevant modern guideline only when it would fail to compile, change
 required behavior, or violate project policy. Read its `explain` output before
 you skip it.
+
+The change is complete when each edited file follows the target version and
+active policy, or when a review-only request needs no edit.
 
 ## Verify the result
 
@@ -141,20 +123,8 @@ you skip it.
 2. Run the affected package tests.
 3. Run the repository's complete Go check when the task scope permits it.
 4. Run race or platform checks when the changed behavior depends on them.
-5. Run goago when the repository owns an available command.
-
-Use the same goago command form that supplied the policy:
-
-```sh
-go tool goago -stale-ignores -format json ./...
-```
-
-Status 0 means the run completed without findings. Status 1 means the run
-found a violation or stale ignore. Status 2 means the run was incomplete.
-Read the JSON `errors` field before you change source after status 2.
-
-Fix source when the selected goago policy reports a finding. Do not weaken the
-policy or add a suppression only to make the check pass.
+5. Run goago when the repository owns an available command. Follow
+   [`references/goago-policy.md`](references/goago-policy.md#verify-with-goago).
 
 The verification is complete when each check has a result or a reported
 reason for the skip. Report the checks, results, skipped checks, and remaining
