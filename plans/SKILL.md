@@ -1,6 +1,6 @@
 ---
 name: plans
-description: Use this skill to create, promote, execute, resume, or close a durable implementation plan that acts as a control plane with a status ledger, verifiable task criteria, and a goal block for autonomous execution. Use it when work spans several sessions or pull requests, changes architecture across seams, or must survive context compaction. Do not use it for a small change that one session delivers without coordination.
+description: Durable implementation plan with a status ledger and a goal block for autonomous execution. Use to create, promote, execute, resume, or close a plan. Use when work spans several sessions or pull requests, changes architecture across seams, or must survive context compaction.
 ---
 
 # Plans
