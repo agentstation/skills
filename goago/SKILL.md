@@ -1,6 +1,6 @@
 ---
 name: goago
-description: Run and remediate the goago restriction-only Go linter. Use when a Go repository declares the goago module tool, invokes goago in repository checks, contains a goago policy file, reports goago findings, or needs goago adoption or setup.
+description: Run and remediate the goago restriction-only Go linter. Use when a Go repository uses goago as a module tool, a check, or a policy file, reports goago findings, or needs goago adoption.
 license: MIT OR Apache-2.0
 compatibility: Requires Go 1.25 or later. Adoption changes go.mod and go.sum. A custom policy also adds .goago.yml. Recognizes projects that still use the former ago name.
 metadata:
@@ -24,10 +24,13 @@ resolved rule policy.
 3. Read the nearest `.goago.yml` or `.goago.yaml` when one exists.
 4. Use `go tool goago` when the directive exists.
 5. Use `goago` only when the repository documents a global installation.
-6. Do not install or add goago unless the user requests adoption or setup.
+6. Install or add goago only when the user requests adoption or setup.
 
 A goago policy file is optional. The pinned version's built-in defaults are the
 resolved policy when no policy file exists.
+
+The contract is complete when you know the command form. It is also complete
+when you know that the repository does not use goago.
 
 ## Run the check
 
@@ -39,9 +42,6 @@ go tool goago -list -format json
 
 Use each `rules[].enabled` value as the active restriction set. Also read
 `policy.ruleSource`, `policy.configPath`, `policy.tests`, and `policy.exclude`.
-
-Do not infer that the repository has no policy when `.goago.yml` is absent. The
-pinned goago version supplies the built-in defaults.
 
 Run the complete coding-agent check:
 
@@ -55,7 +55,8 @@ Interpret the exit status with the JSON document:
 - Status 1 means the run found a violation or stale ignore.
 - Status 2 means the run was incomplete. Read `errors` before changing source.
 
-Do not treat an empty `findings` array as clean when `errors` is not empty.
+A run is clean only when the status is 0 and `errors` is empty. An empty
+`findings` array with errors is an incomplete run.
 
 ## Repair findings
 
@@ -67,11 +68,13 @@ Do not treat an empty `findings` array as clean when `errors` is not empty.
 6. Run the same JSON command again.
 7. Report the exit status, finding count, stale-ignore count, and incomplete errors.
 
-Do not add or change `.goago.yml` only to remove a finding. A policy change
-needs an explicit project decision.
+The repair is complete when the run is clean. It is also complete when the
+report gives the reason for each finding that stays.
 
-Do not add a suppression only to make the run pass. Use a suppression for a
-local exception with a concrete reason:
+Remove a finding with a source change. A change to `.goago.yml` needs an
+explicit project decision.
+
+Use a suppression only for a local exception with a concrete reason:
 
 ```go
 //goago:ignore no-goto -- hand-written state machine, see docs/parser.md
@@ -101,6 +104,9 @@ Use this procedure only when the user requests adoption or setup.
 5. Add the required command to `AGENTS.md`.
 6. Commit `go.mod`, `go.sum`, and the authorized integration files.
 
+The adoption is complete when the check target runs goago and the commit
+holds these files.
+
 If the user requests a custom policy, run `go tool goago -init`. Review the new
 `.goago.yml`, then commit it. The command writes at the `go.mod` or `go.work`
 root and refuses to create a competing child policy.
@@ -125,6 +131,5 @@ prefixes. Preserve the policy and each suppression reason.
 
 - goago always skips `vendor/` and `testdata/`.
 - Exclude patterns are project policy, not a repair shortcut.
-- Exit status 2 blocks a clean result.
 - The versioned JSON fields and rule catalogue are the machine contracts.
 - CI enforces the policy. This skill guides the local workflow.
