@@ -55,8 +55,8 @@ stops only at a valid stop state.
 
 ## Documents
 
-- [`SKILL.md`](SKILL.md): the workflow, the core rules, and autonomous
-  execution.
+- [`SKILL.md`](SKILL.md): the workflow, the core rules, autonomous execution,
+  and the completion criteria.
 - [`references/structure.md`](references/structure.md): vocabulary, statuses,
   required sections, ledger rules, and evidence rules.
 - [`references/execution.md`](references/execution.md): the goal block, the

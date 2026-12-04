@@ -18,7 +18,7 @@ Markdown is the fallback when the repository requires it.
 
 1. Identify the request: create, promote, execute, resume, or close.
 2. Read [`references/structure.md`](references/structure.md) for the
-   vocabulary, statuses, sections, ledger rules, and evidence rules.
+   vocabulary, statuses, sections, ledger rules, proof root, and evidence rules.
 3. To create or promote, copy
    [`assets/plan-template.html`](assets/plan-template.html), or
    [`assets/plan-template.md`](assets/plan-template.md) when the
@@ -29,10 +29,11 @@ Markdown is the fallback when the repository requires it.
    After each edit to an HTML plan or index, run `scripts/plans check` on
    it. Run `scripts/plans upgrade` on a plan with older skill blocks.
 4. To execute or resume, follow
-   [`references/execution.md`](references/execution.md): the goal block,
-   the execution loop, the stop states, and closure.
-5. When execution reveals an architecture problem, apply
-   [`references/architecture.md`](references/architecture.md).
+   [`references/execution.md`](references/execution.md) for the goal block,
+   loop, parallelism, orchestrator rules, commits, stop states, and closure.
+5. When execution reveals a pocket of complexity, apply
+   [`references/architecture.md`](references/architecture.md) at the owning
+   seam. Route each repair through the ledger.
 6. Before delivery or a release, read
    [`references/delivery.md`](references/delivery.md) for acceptance, compatibility, and rollout evidence.
 7. Write plan prose with the technical-writing skill in developer mode.
@@ -74,3 +75,15 @@ A plan runs autonomously when its status is `active` and its goal block is
 complete. Drive it to completion through the execution loop,
 and stop only at a valid stop state defined in
 [`references/execution.md`](references/execution.md).
+
+## Completion
+
+- **Create or promote:** the plan holds the sections that its status requires.
+  For an HTML plan or index, `scripts/plans check` exits `0`. The index lists
+  each plan that is not terminal.
+- **Execute or resume:** the plan reaches a valid stop state in
+  [`references/execution.md`](references/execution.md). The ledger, execution
+  log, and Current resume state match verified git state.
+- **Close:** the cleanup task finishes per
+  [`references/execution.md`](references/execution.md) after the final pull
+  request merges.
