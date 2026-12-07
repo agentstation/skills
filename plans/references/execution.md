@@ -24,16 +24,18 @@ is not progress state. Resume from Current resume state, the ledger, and
 verified git state.
 Read history only for a named evidence question.
 If compaction happens, continue from the plan and git state rather than
-restarting. Loop: run independent tasks in parallel. Mark each running task
-in_progress with its named owner and its own worktree and branch. A task
-starts only when its dependencies are terminal. For each task, use the
-testing skill. When the task changes behavior, change the suite test that
-owns the behavior and record its failure first. Then implement at the
-owning seam, run the verification commands,
-commit the work per the commit policy, write the proof file, append the
-execution log with the work commit, mark the task terminal with
-evidence, commit the plan update the same way, then start the next eligible
-task. Decide rather than ask. Mark a
+restarting. The value is the working change. Tests, proofs, and reviews
+verify it. Do not loop on them. Loop: run independent tasks in parallel.
+Mark each running task in_progress with its named owner and its own
+worktree and branch. A task starts only when its dependencies are
+terminal. For each task, use the testing skill. When the task changes
+behavior, write the suite test that owns the behavior and see it fail
+first. Record that failure only for a change to existing behavior. Then
+implement at the owning seam, run the verification commands, and
+commit the work per the commit policy. Write a proof file only for a
+probe or a measurement. Append the execution log with the work commit,
+mark the task terminal with evidence, and record the transition in a
+plan commit, then start the next eligible task. Decide rather than ask. Mark a
 wrong or already-satisfied task no-action with a one-line reason. Record
 a blocker and continue with the next eligible task. Binding constraints:
 <invariants and non-goals>. Commit policy: <commit policy>. Stop only at
@@ -43,8 +45,7 @@ to its exact next action. The
 goal is met when <completion gate>.
 ```
 
-Fill every placeholder. Name the documents to read, the worktree, the
-branch, and the completion gate exactly.
+Fill every placeholder with an exact value.
 
 ## Execution loop
 
@@ -58,35 +59,38 @@ branch, and the completion gate exactly.
 5. Read the task's files and the tests that cover them before you edit.
    Load the task contract and relevant proof, not the whole history.
 6. Load the `testing` skill. Change or add the suite test that owns the
-   behavior. Run it, and record its failure as fail-before evidence. When
-   the task changes no behavior, record that fact and add no test.
+   behavior, and run it to see it fail. For a change to existing
+   behavior, record that failure as fail-before evidence. When the task
+   changes no behavior, record that fact and add no test.
 7. Implement at the owning seam, then run the task's verification
    commands.
 8. Commit the work per the commit convention.
-9. Write the task's proof file. Append a short execution entry with a proof
-   link, work commit, and test counts. Replace Current resume state. Do not
-   append to it.
-10. Set the task terminal with evidence in the ledger row. Commit the
-    plan update per the commit convention.
+9. Write a proof file only for a probe or a measurement. Append a short
+   execution entry with the work commit, the test counts, and any proof
+   link. Replace Current resume state. Do not append to it.
+10. Set the task terminal with evidence in the ledger row. Record the
+    transition in a plan commit per the commit convention.
 11. Task completion is a checkpoint, not the goal. Continue with the
     next task until the plan reaches a valid stop state.
 
-When a verification fails, capture the exact failure in the proof file.
-Reduce it to a focused command, and fix the root cause at the owning seam.
+When a verification fails, reduce the failure to a focused command, and
+fix the root cause at the owning seam.
 Rerun the focused check and the task verification before you continue.
-
-Edit a plan file directly, then run `scripts/plans check` on an HTML plan.
 
 ## Parallel execution
 
 Prioritize parallelism. Start every eligible task at once.
 
-- A `todo` task is eligible when each dependency that its contract names is
-  terminal. Tasks that change the same files or the same shared state are
-  dependent. Run them in sequence.
+- A `todo` task is eligible when each task in its `Waits for` field is
+  terminal. Without that field, use the dependencies that its contract
+  names.
+- Tasks with no order between them write separate paths and no common
+  shared state. [Parallel tasks](structure.md#parallel-tasks) defines the
+  path rule and the Interfaces section.
+- The orchestrator does each task that the plan marks for it, with no
+  subagent.
 - Give each running task a named owner (an agent or a session) and its own
-  worktree and branch. Record both in its evidence cell. Current resume
-  state lists every `in_progress` task with its owner.
+  worktree and branch. Record both in its evidence cell.
 - The orchestrator is the session that drives the plan. It reviews
   delegated work before merge. It keeps the ledger and Current resume state
   current. It deletes the local and remote branches and worktrees of merged
@@ -100,17 +104,17 @@ The goal block's commit policy governs every commit this skill names.
 When the policy withholds commits, keep the work and the plan edits in
 the worktree, and cite the verification counts as evidence.
 
-Under a policy that permits commits, record each ledger transition as its
-own plan commit, right after the work commit it records. The subject
-encodes the transition and the tasks that it starts:
+Under a policy that permits commits, record ledger transitions in a plan
+commit after the work commits that it records. One plan commit can record
+several transitions. The subject encodes the transitions and the tasks
+that they start:
 
 ```text
-plan: <ID> done (PR #N); <NEXT IDs> in_progress
+plan: <ID> done (PR #N), <ID> done (PR #M); <NEXT IDs> in_progress
 ```
 
-A separate plan commit can cite the work commit and pull request it
-records. It also makes `git log` a readable execution timeline and a
-resume marker that survives any context loss.
+A separate plan commit makes `git log` a readable execution timeline
+and a resume marker that survives any context loss.
 
 ## Discoveries and scope
 
@@ -144,6 +148,11 @@ Check the [context budget](context-budget.md) before a handoff or stop.
 Run review gates only where the plan's acceptance criteria name them. A
 pre-PR review gate, such as `autoreview`, runs after final checks per the
 repository's own rules. Record each review verdict in the evidence cell.
+
+A review of a plan makes the plan executable, not perfect. Give each
+reviewer the same brief and rubric. Stop at the first round with no
+finding that blocks execution. Do not start a round to verify a fix that
+you can verify yourself.
 
 ## Closure and cleanup
 

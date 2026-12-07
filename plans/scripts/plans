@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Check and upgrade HTML plans and plans index pages.
 
-  plans check FILE...          Report broken links and plan format defects.
+  plans check FILE...          Report broken links, plan format defects,
+                               waits for unknown tasks, wait cycles, and
+                               paths that two unordered tasks write.
   plans upgrade [--dry-run] FILE...
                                Replace the skill-owned blocks in each plan
                                with the ones from assets/plan-template.html.
+  plans reads FILE...          Print the words of each task contract, of
+                               its read set, and of the full plan.
 
 The skill owns a plan's <style> and <script> blocks and its #progress
 section. An upgrade replaces them whole and places #progress directly
@@ -73,7 +77,275 @@ class Page(HTMLParser):
             self._section.pop()
 
 
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+        "meta", "param", "source", "track", "wbr"}
+BLOCK = {"address", "article", "aside", "blockquote", "div", "dl",
+         "fieldset", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5",
+         "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section",
+         "table", "ul"}
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+
+
+class Node:
+    """One element of the tree. Text is an int index into Tree.texts."""
+
+    def __init__(self, tag, attrs, parent):
+        self.tag = tag
+        self.attrs = attrs
+        self.parent = parent
+        self.children = []
+
+
+class Tree(HTMLParser):
+    """Build an element tree, with tolerance for optional end tags."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = Node("#root", {}, None)
+        self.stack = [self.root]
+        self.texts = []
+        self.hidden = set()
+        self.by_id = {}
+
+    def close(self):
+        super().close()
+        self.stack = [self.root]
+
+    def _pop_to(self, index):
+        del self.stack[index:]
+
+    def _implied_close(self, tag):
+        if tag in BLOCK and self.stack[-1].tag == "p":
+            self.stack.pop()
+        limit = {"li": {"ul", "ol"}, "tr": {"table", "tbody", "thead"},
+                 "td": {"tr"}, "th": {"tr"}}.get(tag)
+        if limit:
+            for index in range(len(self.stack) - 1, 0, -1):
+                name = self.stack[index].tag
+                if name in limit:
+                    break
+                if name == tag or (tag in ("td", "th")
+                                   and name in ("td", "th")):
+                    self._pop_to(index)
+                    break
+
+    def handle_starttag(self, tag, attrs):
+        self._implied_close(tag)
+        node = Node(tag, dict(attrs), self.stack[-1])
+        self.stack[-1].children.append(node)
+        node_id = node.attrs.get("id")
+        if node_id and node_id not in self.by_id:
+            self.by_id[node_id] = node
+        if tag not in VOID:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID:
+            self.stack.pop()
+
+    def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == tag:
+                self._pop_to(index)
+                return
+
+    def handle_data(self, data):
+        parent = self.stack[-1]
+        if any(n.tag in ("style", "script") for n in self.stack):
+            self.hidden.add(len(self.texts))
+        parent.children.append(len(self.texts))
+        self.texts.append(data)
+
+
+INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em",
+          "i", "kbd", "mark", "q", "s", "samp", "small", "span", "strong",
+          "sub", "sup", "time", "u", "var"}
+
+
+def flow(node):
+    """Yield each text index in document order, and None at each boundary
+    of an element that is not inline, where the page breaks a word."""
+    for child in node.children:
+        if isinstance(child, int):
+            yield child
+        elif child.tag in INLINE:
+            yield from flow(child)
+        else:
+            yield None
+            yield from flow(child)
+            yield None
+
+
+def walk(node):
+    """Yield the node and each descendant in document order."""
+    yield node
+    for child in node.children:
+        if isinstance(child, Node):
+            yield from walk(child)
+        else:
+            yield child
+
+
+class Plan:
+    """Task blocks and their fields, read from the element tree."""
+
+    def __init__(self, tree):
+        self.tree = tree
+        self.blocks = {}
+        self.order = []
+        tasks = tree.by_id.get("tasks")
+        if tasks is None:
+            return
+        current = None
+        for item in walk(tasks):
+            if item is tasks:
+                continue
+            if isinstance(item, Node):
+                node_id = item.attrs.get("id", "")
+                if node_id.startswith("task-"):
+                    current = node_id[len("task-"):]
+                    if current not in self.blocks:
+                        self.order.append(current)
+                        self.blocks[current] = []
+            if current is not None:
+                self.blocks[current].append(item)
+
+    def field(self, task_id, label):
+        """Return the <li> nodes of the task whose label is label."""
+        found = []
+        for item in self.blocks.get(task_id, []):
+            if not isinstance(item, Node) or item.tag != "li":
+                continue
+            first = next((c for c in item.children if not (
+                isinstance(c, int) and not self.tree.texts[c].strip())), None)
+            if (isinstance(first, Node) and first.tag == "strong"
+                    and self.text(first).strip() == label + ":"):
+                found.append(item)
+        return found
+
+    def text(self, node):
+        return "".join(self.tree.texts[i] for i in walk(node)
+                       if isinstance(i, int))
+
+    def links(self, task_id, label):
+        """Return the fragment of each local link in the field."""
+        return [n.attrs.get("href", "")[1:] for li in self.field(task_id, label)
+                for n in walk(li) if isinstance(n, Node) and n.tag == "a"
+                and n.attrs.get("href", "").startswith("#")]
+
+    def waits(self, task_id):
+        return [f[len("task-"):] for f in self.links(task_id, "Waits for")
+                if f.startswith("task-")]
+
+    def paths(self, task_id):
+        return [self.text(n).strip() for li in self.field(task_id, "Paths")
+                for n in walk(li) if isinstance(n, Node) and n.tag == "code"]
+
+    def words(self, texts):
+        """Count the visible words in the set of text indexes."""
+        hidden = self.tree.hidden
+        return len("".join(
+            self.tree.texts[i] if i in texts and i not in hidden else " "
+            for i in flow(self.tree.root)).split())
+
+    def target(self, node):
+        """Return the text indexes below one Reads target. A heading takes
+        the siblings up to the next heading of the same or a higher level."""
+        nodes = [node]
+        if node.tag in HEADINGS and node.parent is not None:
+            siblings = node.parent.children
+            for item in siblings[siblings.index(node) + 1:]:
+                if (isinstance(item, Node) and item.tag in HEADINGS
+                        and item.tag[1] <= node.tag[1]):
+                    break
+                nodes.append(item)
+        texts = set()
+        for item in nodes:
+            if isinstance(item, int):
+                texts.add(item)
+            else:
+                texts.update(i for i in walk(item) if isinstance(i, int))
+        return texts
+
+    def reads(self, task_id):
+        """Return the contract and the read set of one task as text sets."""
+        contract = {i for i in self.blocks.get(task_id, [])
+                    if isinstance(i, int)}
+        fragments = self.links(task_id, "Reads")
+        common = self.tree.by_id.get("common-reads")
+        if common is not None:
+            fragments += [n.attrs["href"][1:] for n in walk(common)
+                          if isinstance(n, Node) and n.tag == "a"
+                          and n.attrs.get("href", "").startswith("#")]
+        read = set()
+        for fragment in fragments:
+            node = self.tree.by_id.get(fragment)
+            if node is not None:
+                read |= self.target(node)
+        return contract, read - contract
+
+
+def covers(a, b):
+    """Return True when path a and path b name a common file. A path that
+    ends with / is a directory and covers each path below it."""
+    return (a == b or (a.endswith("/") and b.startswith(a))
+            or (b.endswith("/") and a.startswith(b)))
+
+
+def before(waits, task_id):
+    """Return each task that task_id waits for, directly or through others."""
+    seen = set()
+    todo = list(waits.get(task_id, []))
+    while todo:
+        other = todo.pop()
+        if other not in seen:
+            seen.add(other)
+            todo.extend(waits.get(other, []))
+    return seen
+
+
+def check_tasks(plan, row_ids, report):
+    tasks = plan.order
+    waits = {t: plan.waits(t) for t in tasks}
+    for task_id in tasks:
+        for other in waits[task_id]:
+            if other not in row_ids:
+                report("error", "%s waits for %s, which has no ledger row"
+                       % (task_id, other))
+    earlier = {t: before(waits, t) for t in tasks}
+    cycles = []
+    for task_id in tasks:
+        if task_id in earlier[task_id]:
+            cycle = [t for t in tasks if t == task_id or (
+                t in earlier[task_id] and task_id in earlier[t])]
+            if cycle not in cycles:
+                cycles.append(cycle)
+                report("error", "wait cycle: " + ", ".join(cycle))
+    for i, first in enumerate(tasks):
+        for second in tasks[i + 1:]:
+            if first in earlier[second] or second in earlier[first]:
+                continue
+            for a in plan.paths(first):
+                for b in plan.paths(second):
+                    if covers(a, b):
+                        report("error", "path conflict: %s writes %s, %s "
+                               "writes %s, and no wait orders the two tasks"
+                               % (first, a, second, b))
+
+
 _pages = {}
+_trees = {}
+
+
+def tree_of(path):
+    path = path.resolve()
+    if path not in _trees:
+        tree = Tree()
+        tree.feed(path.read_text(encoding="utf-8"))
+        tree.close()
+        _trees[path] = tree
+    return _trees[path]
 
 
 def parse(path):
@@ -146,6 +418,7 @@ def check_plan(path, page, text, report):
                    % (row_id, status))
     for row_id in sorted({r for r in row_ids if r and row_ids.count(r) > 1}):
         report("error", "duplicate ledger id: " + row_id)
+    check_tasks(Plan(tree_of(path)), row_ids, report)
     unlinked = [r for r in row_ids if r and "task-" + r not in ids]
     if unlinked:
         report("note", "%d of %d ledger rows have no task-<ID> anchor: %s"
@@ -178,6 +451,22 @@ def check(paths):
         errors += sum(1 for level, _ in found if level == "error")
     print("%d file(s), %d error(s)" % (len(paths), errors))
     return 1 if errors else 0
+
+
+def reads(paths):
+    for name in paths:
+        path = Path(name)
+        plan = Plan(tree_of(path))
+        for row_id, _ in parse(path).rows:
+            if not row_id:
+                continue
+            contract, read = plan.reads(row_id)
+            words, read_words = plan.words(contract), plan.words(read)
+            print("%s: %s contract %d reads %d total %d"
+                  % (name, row_id, words, read_words, words + read_words))
+        print("%s: plan %d words"
+              % (name, plan.words(set(range(len(plan.tree.texts))))))
+    return 0
 
 
 def one(pattern, text, what, name):
@@ -237,9 +526,13 @@ def main():
     upgrade_cmd = sub.add_parser("upgrade", help="replace skill blocks")
     upgrade_cmd.add_argument("--dry-run", action="store_true")
     upgrade_cmd.add_argument("files", nargs="+")
+    reads_cmd = sub.add_parser("reads", help="count task read words")
+    reads_cmd.add_argument("files", nargs="+")
     args = parser.parse_args()
     if args.command == "check":
         return check(args.files)
+    if args.command == "reads":
+        return reads(args.files)
     return upgrade(args.files, args.dry_run)
 
 

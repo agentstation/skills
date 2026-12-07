@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,61 @@ OLD_PLAN = """<!doctype html>
 def plan(status="todo", link="AB1"):
     return OLD_PLAN.replace("STATUS", status).replace("LINK", link) \
         .replace('href="#AB1"', 'href="#%s"' % link)
+
+
+# A plan for `plans reads`. The comments give the visible words that each
+# task reads. Style and script text is not visible.
+READS_PLAN = """<!doctype html>
+<html><head><style>.x { color: red; }</style>
+<script>var hidden = "four hidden words";</script></head><body>
+<section id="ledger"><table><tbody>
+<tr id="AB1" data-status="todo"><td>AB1</td></tr>
+<tr id="AB2" data-status="todo"><td>AB2</td></tr>
+</tbody></table></section>
+<section id="tasks">
+<h3 id="task-AB1">AB1 alpha</h3>
+<ul><li><strong>Reads:</strong> <a href="#design">D</a> <a href="#box">B</a></li></ul>
+<h3 id="task-AB2">AB2 beta</h3>
+<ul><li><strong>Reads:</strong> <a href="#tasks">T</a></li></ul>
+</section>
+<section>
+<h2 id="design">Design</h2>
+<p>one two three</p>
+<h3>Sub</h3>
+<p>four</p>
+<h2>Other</h2>
+<p>five six</p>
+</section>
+<div id="rules">ten <div id="box">seven eight</div></div>
+<p id="common-reads">Common: <a href="#rules">R</a></p>
+</body></html>
+"""
+
+
+def task(task_id, waits=None, paths=()):
+    """One task block with optional Waits for and Paths fields."""
+    fields = ""
+    if waits is not None:
+        links = ", ".join('<a href="#task-%s">%s</a>' % (w, w) for w in waits)
+        fields += "<li><strong>Waits for:</strong> %s</li>" % (links or "none")
+    if paths:
+        fields += "<li><strong>Paths:</strong> %s</li>" % ", ".join(
+            "<code>%s</code>" % p for p in paths)
+    return '<h3 id="task-%s">%s Task</h3>\n<ul>%s</ul>\n' % (
+        task_id, task_id, fields)
+
+
+def parallel_plan(*blocks):
+    """A plan whose ledger holds one row for each task block."""
+    ids = re.findall(r'id="task-([^"]+)"', "".join(blocks))
+    rows = "".join(
+        '<tr id="%s" data-status="todo"><td>%s</td><td>Task</td>'
+        '<td><code>todo</code></td><td></td></tr>\n' % (i, i) for i in ids)
+    text = re.sub(r"(<tbody>\n).*?(  </tbody>)", lambda m: m.group(1) + rows
+                  + m.group(2), OLD_PLAN, flags=re.S)
+    return re.sub(r'(<section id="tasks"><h2>Tasks</h2>\n).*?(</section>)',
+                  lambda m: m.group(1) + "".join(blocks) + m.group(2), text,
+                  flags=re.S)
 
 
 class PlansCliTests(unittest.TestCase):
@@ -163,6 +219,82 @@ class PlansCliTests(unittest.TestCase):
         result = self.run_cli("check", path.name)
         self.assertEqual(result.returncode, 1)
         self.assertIn("duplicate ledger id: AB1", result.stdout)
+
+    def check_parallel(self, *blocks) -> subprocess.CompletedProcess[str]:
+        path = self.write("parallel-plan.html", parallel_plan(*blocks))
+        self.run_cli("upgrade", path.name)
+        return self.run_cli("check", path.name)
+
+    def test_check_accepts_plan_with_no_parallel_fields(self) -> None:
+        result = self.check_parallel(task("AB1"), task("AB2"), task("AB3"))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("0 error(s)", result.stdout)
+
+    def test_check_reports_common_path_of_unordered_tasks(self) -> None:
+        result = self.check_parallel(
+            task("AB1", paths=["src/a.ts"]),
+            task("AB2", paths=["src/b.ts", "src/a.ts"]))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("error: path conflict: AB1 writes src/a.ts, AB2 writes "
+                      "src/a.ts, and no wait orders the two tasks",
+                      result.stdout)
+
+    def test_check_reports_directory_that_covers_a_file(self) -> None:
+        result = self.check_parallel(
+            task("AB1", paths=["src/a/"]),
+            task("AB2", paths=["src/a/b.ts", "src/ab.ts"]))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("path conflict: AB1 writes src/a/, AB2 writes "
+                      "src/a/b.ts", result.stdout)
+        self.assertNotIn("src/ab.ts", result.stdout)
+
+    def test_check_accepts_common_path_when_one_task_waits(self) -> None:
+        result = self.check_parallel(
+            task("AB1", waits=[], paths=["src/a.ts"]),
+            task("AB2", waits=["AB1"], paths=["src/a.ts"]))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("0 error(s)", result.stdout)
+
+    def test_check_accepts_common_path_ordered_through_a_third_task(
+            self) -> None:
+        result = self.check_parallel(
+            task("AB1", paths=["src/a/"]),
+            task("AB2", waits=["AB1"]),
+            task("AB3", waits=["AB2"], paths=["src/a/b.ts"]))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("0 error(s)", result.stdout)
+
+    def test_check_reports_wait_for_unknown_task(self) -> None:
+        result = self.check_parallel(task("AB1"), task("AB2", waits=["AB7"]))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("error: AB2 waits for AB7, which has no ledger row",
+                      result.stdout)
+
+    def test_check_reports_wait_cycle(self) -> None:
+        result = self.check_parallel(
+            task("AB1", waits=["AB3"]), task("AB2", waits=["AB1"]),
+            task("AB3", waits=["AB2"]), task("AB4", waits=["AB1"]))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("error: wait cycle: AB1, AB2, AB3\n", result.stdout)
+
+    def test_reads_counts_contract_read_set_and_plan(self) -> None:
+        # AB1 contract: "AB1 alpha Reads: D B" (5). Read set: the heading
+        # Design up to the next h2 (6), and the box inside the common rules
+        # target, counted one time (3). AB2 contract: "AB2 beta Reads: T"
+        # (4). Read set: the tasks section less its own contract (5), and
+        # the common rules (3).
+        self.write("reads-plan.html", READS_PLAN)
+        self.write("old-plan.html", plan())
+        result = self.run_cli("reads", "reads-plan.html", "old-plan.html")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "reads-plan.html: AB1 contract 5 reads 9 total 14",
+            "reads-plan.html: AB2 contract 4 reads 8 total 12",
+            "reads-plan.html: plan 25 words",
+            "old-plan.html: AB1 contract 4 reads 0 total 4",
+            "old-plan.html: AB2 contract 3 reads 0 total 3",
+            "old-plan.html: plan 49 words",
+        ])
 
 
 if __name__ == "__main__":

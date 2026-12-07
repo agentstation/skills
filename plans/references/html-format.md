@@ -18,7 +18,8 @@ ledgers and fenced text sketches for diagrams.
 - Name the file `<slug>-plan.html`. The proof root is `proof/<slug>/`.
 - Keep the file valid HTML. Escape `<` and `&` in prose and code samples.
 - Run `scripts/plans check` on the plan after each edit. It reports broken
-  links, missing anchors, section order, and unknown statuses.
+  links, missing anchors, section order, and unknown statuses. It also
+  reports wait errors and path conflicts, per [Task fields](#task-fields).
 
 ## Skill-owned blocks
 
@@ -73,9 +74,31 @@ Status, and Evidence.
   parameter, such as `blocked(missing fixture)`. The page reads the bare
   name before the parenthesis.
 - The status cell holds the same token in a `<code>` element.
-- The evidence cell leads with the current result and links into the proof
-  root.
+- The evidence cell leads with the current result. It links to a proof
+  file only when one exists.
 - The task block carries `id="task-<ID>"` on its heading or wrapper.
+
+## Task fields
+
+A task block runs from its `id="task-<ID>"` element to the next element
+whose `id` starts with `task-`, or to the end of `<section id="tasks">`. A
+field is an `<li>` whose first child is `<strong>Label:</strong>`.
+
+- `Waits for` holds `<a href="#task-<ID>">` links, or the text `none`.
+- `Paths` holds one path per `<code>` element. A path that ends with `/`
+  is a directory that covers each path below it.
+- `Reads` holds `<a href="#<id>">` links to parts of the plan. An optional
+  element with `id="common-reads"` links the parts that each task reads.
+
+`plans check` reports a wait for a task with no ledger row, and a cycle of
+waits. It also reports a path that two tasks write when no chain of waits
+orders the two tasks.
+
+`plans reads <plan>` prints one line per ledger row. The line gives the
+words of the task contract, the words of its read set, and their sum. A
+heading target includes its content up to the next heading of the same or
+a higher level. The last line gives the visible words of the full plan.
+Style and script text is not visible.
 
 Example rows:
 
