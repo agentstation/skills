@@ -103,6 +103,18 @@ def task(task_id, waits=None, paths=()):
         task_id, task_id, fields)
 
 
+def interfaces(*rows):
+    """An Interfaces section. Each row gives the name of the interface, the
+    owner cell, and the users cell."""
+    body = "".join(
+        "<tr><td>%s</td><td>%s</td><td>%s</td><td>One call.</td></tr>\n"
+        % row for row in rows)
+    return ('<h3 id="interfaces">Interfaces</h3>\n<p>One task makes each '
+            "row.</p>\n<table><thead><tr><th>Interface</th><th>Owner</th>"
+            "<th>Users</th><th>Contract</th></tr></thead>\n%s</table>\n"
+            % body)
+
+
 def parallel_plan(*blocks):
     """A plan whose ledger holds one row for each task block."""
     ids = re.findall(r'id="task-([^"]+)"', "".join(blocks))
@@ -276,6 +288,26 @@ class PlansCliTests(unittest.TestCase):
             task("AB3", waits=["AB2"]), task("AB4", waits=["AB1"]))
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("error: wait cycle: AB1, AB2, AB3\n", result.stdout)
+
+    def test_check_reports_interface_user_that_does_not_wait_for_the_owner(
+            self) -> None:
+        result = self.check_parallel(
+            interfaces(("Session port", "AB1", "AB2, AB3.")),
+            task("AB1"), task("AB2", waits=["AB1"]), task("AB3", waits=[]))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("error: interface Session port: AB3 does not wait for "
+                      "the owner AB1\n", result.stdout)
+        self.assertNotIn("AB2 does not wait", result.stdout)
+
+    def test_check_accepts_interface_user_that_waits_through_a_third_task(
+            self) -> None:
+        result = self.check_parallel(
+            interfaces(("Session port", "AB1",
+                        "Each task with a route, AB3. AB1 adds the adapter.")),
+            task("AB1"), task("AB2", waits=["AB1"]),
+            task("AB3", waits=["AB2"]))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("0 error(s)", result.stdout)
 
     def test_reads_counts_contract_read_set_and_plan(self) -> None:
         # AB1 contract: "AB1 alpha Reads: D B" (5). Read set: the heading

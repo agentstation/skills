@@ -71,8 +71,8 @@ stops only at a valid stop state.
   triggers, safe document compaction, the restructure procedure, bounded
   resume reads, and the cold-resume check.
 - [`scripts/plans`](scripts/plans): the plan tool. Its `check` command
-  finds broken links, format defects, wait errors, and path conflicts in
-  HTML plans and indexes. Its `upgrade` command puts the current
+  finds broken links, format defects, and wait, path, and interface
+  errors in HTML plans and indexes. Its `upgrade` command puts the current
   skill-owned blocks into a plan. Its `reads` command counts the words
   that each task reads.
 - [`GLOSSARY.md`](GLOSSARY.md): technical terms for prose verification.

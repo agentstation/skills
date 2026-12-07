@@ -90,9 +90,15 @@ field is an `<li>` whose first child is `<strong>Label:</strong>`.
 - `Reads` holds `<a href="#<id>">` links to parts of the plan. An optional
   element with `id="common-reads"` links the parts that each task reads.
 
+The Interfaces table is below the element with `id="interfaces"`. Its
+columns are `Interface | Owner | Users | Contract`. The owner cell holds
+one task ID. The users cell names each user task by its ID, and it can
+hold other text.
+
 `plans check` reports a wait for a task with no ledger row, and a cycle of
 waits. It also reports a path that two tasks write when no chain of waits
-orders the two tasks.
+orders the two tasks. For each row of the Interfaces table, it reports a
+user task that no chain of waits puts after the owner task.
 
 `plans reads <plan>` prints one line per ledger row. The line gives the
 words of the task contract, the words of its read set, and their sum. A
