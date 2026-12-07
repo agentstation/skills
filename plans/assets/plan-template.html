@@ -1215,50 +1215,50 @@
   <section id="tasks">
     <h2>Tasks</h2>
 
+    <p>A plan needs the fields Waits for, Paths, and Reads only when it
+      runs tasks in parallel.</p>
+
     <h3 id="task-AB0">AB0 Baseline</h3>
     <ul>
-      <li><strong>Problem:</strong> the plan needs a pinned baseline and the
-        baseline result of the suite tests that cover the affected
-        behavior.</li>
-      <li><strong>Owning seam and paths:</strong> this plan and
-        <code>proof/plan-slug/</code>.</li>
+      <li><strong>Waits for:</strong> none.</li>
+      <li><strong>Paths:</strong> <code>proof/plan-slug/</code></li>
       <li><strong>Steps:</strong> pin the baseline commit, create the proof
         root, run the suite tests for the affected behavior, record the
         counts.</li>
-      <li><strong>Acceptance:</strong> the proof file records the baseline
-        commit, the test command, and the exact counts, with no production
-        behavior change.</li>
-      <li><strong>Fail-before:</strong> not applicable, because each later
-        task adds its own failing test.</li>
+      <li><strong>Acceptance:</strong> the ledger evidence cell records the
+        baseline commit, the test command, and the exact counts. Production
+        behavior does not change.</li>
       <li><strong>Verification:</strong> run the recorded test command and
         compare the counts.</li>
     </ul>
 
     <h3 id="task-AB1">AB1 First implementation task</h3>
     <ul>
-      <li><strong>Problem:</strong> the defect or gap this task closes.</li>
-      <li><strong>Owning seam and paths:</strong> module and files.</li>
+      <li><strong>Waits for:</strong> <a href="#task-AB0">AB0</a></li>
+      <li><strong>Paths:</strong> <code>src/module/</code></li>
+      <li><strong>Reads:</strong> <a href="#invariants">Invariants</a></li>
+      <li><strong>Problem:</strong> for a change to existing behavior, the
+        defect that the task closes. For new code, only a constraint that
+        the contract does not give.</li>
       <li><strong>Steps:</strong> numbered actions.</li>
       <li><strong>Acceptance:</strong> named tests or measurable state
         assertions.</li>
-      <li><strong>Fail-before:</strong> the suite test that must fail before
-        the change.</li>
+      <li><strong>Fail-before:</strong> for a change to existing behavior,
+        the suite test that must fail before the change.</li>
       <li><strong>Verification:</strong> exact commands.</li>
     </ul>
 
     <h3 id="task-AB9">AB9 Cleanup</h3>
     <ul>
-      <li><strong>Problem:</strong> a merged plan must not linger as a
-        stale control plane.</li>
-      <li><strong>Owning seam and paths:</strong> this plan file, its proof
-        root, and the plans index.</li>
+      <li><strong>Waits for:</strong> <a href="#task-AB0">AB0</a>,
+        <a href="#task-AB1">AB1</a></li>
+      <li><strong>Paths:</strong> <code>plan-slug-plan.html</code>,
+        <code>proof/plan-slug/</code>, <code>index.html</code></li>
       <li><strong>Steps:</strong> confirm the merge of the final pull
         request, then delete the plan, the proof root, and the index
         entry.</li>
       <li><strong>Acceptance:</strong> the repository holds no reference to
         this plan, or the archive holds the completed plan.</li>
-      <li><strong>Fail-before:</strong> not applicable, because the ledger
-        row records the merge.</li>
       <li><strong>Verification:</strong> search the repository for the plan
         slug and confirm the end state.</li>
     </ul>
@@ -1274,16 +1274,18 @@ is not progress state. Resume from Current resume state, the ledger, and
 verified git state.
 Read history only for a named evidence question.
 If compaction happens, continue from the plan and git state rather than
-restarting. Loop: run independent tasks in parallel. Mark each running task
-in_progress with its named owner and its own worktree and branch. A task
-starts only when its dependencies are terminal. For each task, use the
-testing skill. When the task changes behavior, change the suite test that
-owns the behavior and record its failure first. Then implement at the
-owning seam, run the verification commands,
-commit the work per the commit policy, write the proof file, append the
-execution log with the work commit, mark the task terminal with
-evidence, commit the plan update the same way, then start the next eligible
-task. Decide rather than ask. Mark a
+restarting. The value is the working change. Tests, proofs, and reviews
+verify it. Do not loop on them. Loop: run independent tasks in parallel.
+Mark each running task in_progress with its named owner and its own
+worktree and branch. A task starts only when its dependencies are
+terminal. For each task, use the testing skill. When the task changes
+behavior, write the suite test that owns the behavior and see it fail
+first. Record that failure only for a change to existing behavior. Then
+implement at the owning seam, run the verification commands, and
+commit the work per the commit policy. Write a proof file only for a
+probe or a measurement. Append the execution log with the work commit,
+mark the task terminal with evidence, and record the transition in a
+plan commit, then start the next eligible task. Decide rather than ask. Mark a
 wrong or already-satisfied task no-action with a one-line reason. Record
 a blocker and continue with the next eligible task. Binding constraints:
 [invariants and non-goals]. Commit policy: [commit policy]. Stop only at

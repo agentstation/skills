@@ -102,7 +102,7 @@ and an execution log.
 
 Keep one current record inside the plan. Replace obsolete values in place.
 The record is not a log. Before you write the new state, move older narrative
-to the execution log or the task's proof file.
+to the execution log or the proof root.
 
 Execution entries retain dated evidence. They do not own current instructions.
 The ledger owns task status. The resume record links to each `in_progress` row.
@@ -131,16 +131,26 @@ acting. Follow higher-priority instructions when they change the plan.
 ```text
 ### <ID> <task name>
 
-- Problem: the defect or gap this task closes.
-- Owning seam and paths: module and files.
+- Waits for: the task IDs that must be terminal first, or `none`.
+- Paths: the files and directories that the task writes.
+- Reads: the parts of the plan that the implementer must read.
+- Problem: for a change to existing behavior, the defect that the task
+  closes. For new code, only a constraint that the contract does not give.
 - Steps: numbered actions.
 - Acceptance: named tests or measurable state assertions.
-- Fail-before: the suite test that must fail before the change.
+- Fail-before: for a change to existing behavior, the suite test that
+  must fail before the change.
 - Verification: exact commands.
 ```
 
+A plan needs `Waits for`, `Paths`, and `Reads` only when it runs tasks in
+parallel. A task of new code has no `Fail-before` line and no `Problem`
+line that only says that the thing does not exist. Implement each task at
+its owning seam.
+
 In an HTML plan, the task heading or its wrapper carries
 `id="task-<ID>"`, so the ledger row and the task block link to each other.
+[`html-format.md`](html-format.md#task-fields) defines the field markup.
 
 Write acceptance as falsifiable state assertions. Name literal test
 functions where they exist. When no suite test can show the failure, the
@@ -150,9 +160,26 @@ task is one pull request unless its row permits a mechanical split.
 A task block may link to its complete contract in the proof root. State
 that the linked acceptance criteria remain part of the completion gate.
 
-The final task of every plan is cleanup. Its trigger is the merge of the
-plan's final pull request. [`execution.md`](execution.md) defines the
-cleanup procedure.
+The final task of every plan is cleanup, which
+[`execution.md`](execution.md#closure-and-cleanup) defines.
+
+## Parallel tasks
+
+A parallel plan also needs:
+
+- An Interfaces section between Scope and the status ledger. Each row is
+  a type, function, schema, file layout, or page slot that one task makes
+  and other tasks use. Each row names the interface, its one owner task,
+  its users, and the contract. A user changes no file of the owner.
+- Separate paths for tasks with no order between them. `plans check`
+  reports a conflict.
+- A mark on each task that only the orchestrator or the owner can do.
+  Examples are an approval and a deployment. No subagent gets such a task.
+
+A task that waits for an external system, an approval, or a live proof
+stays off the longest chain. Split it into "port and fake", then "adapter
+and proof". User tasks wait for the first. Only the integration waits for
+the second.
 
 ## Status ledger rules
 
@@ -160,14 +187,12 @@ The status ledger is a table with columns `ID | Task | Status | Evidence`.
 
 - The status cell holds one status token and nothing else.
 - The evidence cell holds the proof: pull request, commit, date, exact test
-  counts, and the proof file path. Lead with the current result. Move older
+  counts, and any proof file path. Lead with the current result. Move older
   detail to the proof root.
 - Give every task a stable ID: a plan prefix of two to four letters plus a
   number, with dotted subtasks. Never renumber.
 - Keep one row per task and one line per row, so rebases cannot lose rows
   silently.
-- The evidence cell of an `in_progress` row names its owner (an agent or a
-  session) and its worktree or branch.
 - Record what execution found that planning missed in the evidence cell.
 
 ## Execution log rules
@@ -184,15 +209,26 @@ Moving entries does not permit rewriting or discarding them.
 
 ## Evidence rules
 
+Size the evidence to the risk:
+
+- New code with no user: the suite acceptance tests. The evidence cell
+  records the pull request and the exact test counts. Write no proof file
+  and record no failure.
+- A change to existing behavior: the suite test fails before the change.
+  The evidence cell or the proof file records that failure.
+- A live probe, a measurement, or a check outside the suite: a proof file
+  with the command and the result.
+
+Also:
+
 - Record exact counts and named checks. "Tests pass" is not evidence.
 - Prove each behavior change with a test in the repository suite. Use the
   `testing` skill when you add or change a test.
+- Do not write a test that proves only a placeholder or a stub.
 - Mark a check that could not run `UNVERIFIED`, with the reason and the
   merge source of truth. A check that did not run is not a pass.
-- Capture fail-before evidence before the fix lands. Run the new or changed
-  suite test and record its failure.
 - Use a probe or a measurement only when a suite test cannot give the
-  evidence. Record its command and its result.
+  evidence.
 - Record rejected and inconclusive runs in the proof file. They prove the
   method.
 - For a measurement, split the raw data file from the verdict file.
@@ -202,15 +238,19 @@ Moving entries does not permit rewriting or discarding them.
 ## Proof root
 
 The proof root is `proof/<plan-slug>/` beside the plan file. Derive the slug
-from the plan filename so the mapping stays mechanical. Write one proof file
-per task, named by the task ID in lower case. A proof file records the
-tested commit, each verification command, and its exact counts. It also
-records the failing result and the passing result of each new or changed
-test. A closeout proof records the branch, head commit, pull request,
-verification commands with their results, and the check roster.
+from the plan filename so the mapping stays mechanical. Name a proof file
+by its task ID in lower case. A proof file records the tested commit, each
+command, and its exact result. A closeout proof records the branch, head
+commit, pull request, verification commands with their results, and the
+check roster.
 
-The proof root holds proof files and measurement data only. Each other
-item has an owner:
+The plan states the current rules. From the first decision, the decision
+record (`decision-record.html` or `.md`) holds each dated decision with
+its evidence and its re-open condition. Review history and superseded
+text do not stay in the plan.
+
+The proof root holds proof files, measurement data, and the decision
+record only. Each other item has an owner:
 
 | Item | Owner |
 |---|---|
@@ -226,17 +266,17 @@ Each new check goes into the repository suite.
 
 ## Size rules
 
-A plan has no size limit. Keep the plan a thin control plane. Narrative
-evidence goes to the proof root because of its type, not its size. Keep
-each proof file short. It points to the tests and the commits that hold the
-detail.
+Keep the plan a thin control plane. An implementer reads the status line,
+its task contract, and its read set, and not the full plan. Keep each read
+set small. Run `scripts/plans reads`, and trim or split the largest read
+sets first. Keep facts that no task needs out of the plan.
 
+- Keep each proof file short. It points to the tests and the commits that
+  hold the detail.
 - Put current state and the ledger before detailed task content. In HTML,
   source lines for styles and scripts do not count as visible content.
 - Compact the execution log as it grows, through the
   [compaction procedure](context-budget.md).
-- Split the plan when a phase grows into its own outcome, not because of
-  plan size.
 
 ## Optional sections
 
@@ -247,8 +287,8 @@ Add these sections when the plan needs them:
 - Findings ledger: `ID | Classification | Evidence | Owning task`. The
   classification carries severity and confidence. Every finding routes to an
   owning task or a follow-up ticket.
-- Decisions: dated entries with stable IDs, evidence, consequence, and a
-  re-open condition.
+- Decisions: the current decisions with stable IDs, each linked to its
+  entry in the decision record.
 - Rejected designs: each rejection with the reason and a re-open condition,
   so the next agent does not re-litigate it.
 - Patterns to preserve: an anti-regression list of existing behavior the
@@ -265,9 +305,7 @@ Add these sections when the plan needs them:
 A campaign plan spans several pull requests. It requires phase 0: pin the
 baseline commit, create the proof root, and run the suite tests that cover
 the affected behavior. Record the baseline counts, and change no production
-behavior. Each later task adds its own failing test before its change.
-Record each ledger transition per the commit convention in
-[`execution.md`](execution.md).
+behavior. Each later task follows the evidence rules above.
 
 A single session plan delivers one pull request. It may use a flat task
 list and update the ledger at completion. It keeps the same sections and
@@ -281,10 +319,7 @@ in what order the plans run. Keep exactly one owner plan per topic. Keep
 history out of the index so it stays readable as the current control plane.
 Update the index in the same change as any plan lifecycle transition.
 
-For HTML plans, the index is `index.html`, copied from the index template.
-It reads status and progress live from each plan and shows only active
-plans. It also holds the work that no plan owns and the routing rules.
-[`html-format.md`](html-format.md) defines the page and its manifest.
-Do not copy plan status into the index, and keep no second index beside
-it. For Markdown plans, the index is a README table of plan links in
+For HTML plans, the index is `index.html`, which
+[`html-format.md`](html-format.md) defines. Do not copy plan status into
+the index. For Markdown plans, the index is a README table of plan links in
 execution order.

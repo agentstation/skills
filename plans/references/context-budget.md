@@ -6,9 +6,10 @@ available through exact links.
 
 ## Review triggers
 
-A plan has no size limit. It holds all the control content that its outcome
-needs. The execution log is different: it grows with each action, so older
-entries can crowd current state. Compact the log as it grows.
+An implementer reads its task contract and its read set, not the full plan.
+[`structure.md`](structure.md#size-rules) owns the size rules. The
+execution log grows with each action, so older entries can crowd current
+state. Compact the log as it grows.
 
 Check the triggers at task transitions and before a handoff or stop. Review
 the plan when any default trigger applies:
@@ -26,15 +27,18 @@ These are maintenance defaults, not model token limits or product acceptance
 gates. Do not merge log entries or shorten them to pass a check.
 
 Do not remove or shorten control content to reduce plan size. Split a plan
-only when the work has distinct outcomes, not because of its size.
+only when the work has distinct outcomes, not because of its size. Change
+the structure of a plan only through the [restructure
+procedure](#restructure).
 
 ## Information ownership
 
 - The plan owns outcome, status, dependencies, invariants, and completion.
 - Current resume state owns the next action and current worktree evidence.
 - Each task contract owns its complete acceptance and verification procedure.
-- Proof files own detailed results and dated observations.
-- History owns prior execution entries and superseded decisions.
+- Proof files own the results of probes and measurements.
+- The decision record owns dated decisions and superseded decisions.
+- History owns prior execution entries.
 
 Give each fact one authoritative location. Link other uses to that location.
 Keep active constraints and accepted decisions discoverable from the plan.
@@ -73,6 +77,18 @@ Preserve failed, rejected, and inconclusive evidence. Preserve authorization
 boundaries and unresolved work. Keep historical test results attached to their
 tested source. Do not change a gate, status, or scope during mechanical
 compaction. Record a separate decision when the owner authorizes such a change.
+
+## Restructure
+
+A restructure moves, merges, or rewrites the rules of a plan.
+
+1. Before the restructure, list each rule sentence of the old text.
+2. After the restructure, map each listed sentence to its new place. Map a
+   sentence that you remove to the decision record entry that removes it.
+3. Restore each sentence that has no entry in the map.
+
+A keyword search is not sufficient. It does not find a rule that the new
+text states with different words or does not state.
 
 ## Cold-resume check
 

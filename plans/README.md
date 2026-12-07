@@ -45,9 +45,10 @@ stops only at a valid stop state.
   owner, and verified git state. The execution log retains dated history.
 - Evidence records exact counts and names. A check that could not run is
   `UNVERIFIED` instead of green.
-- A test in the repository suite proves each behavior change. The proof
-  root holds short records, not tests, scripts, or source copies. Install
-  the `testing` skill with this skill.
+- A test in the repository suite proves each behavior change. A proof
+  file records only a probe or a measurement. The proof root holds no
+  tests, scripts, or source copies. Install the `testing` skill with this
+  skill.
 - Execution repairs the pockets of complexity it reveals at their owning
   seams, and routes each repair through the ledger.
 - The last task deletes the plan when its final pull request merges. A
@@ -58,7 +59,7 @@ stops only at a valid stop state.
 - [`SKILL.md`](SKILL.md): the workflow, the core rules, autonomous execution,
   and the completion criteria.
 - [`references/structure.md`](references/structure.md): vocabulary, statuses,
-  required sections, ledger rules, and evidence rules.
+  required sections, parallel tasks, ledger rules, and evidence rules.
 - [`references/execution.md`](references/execution.md): the goal block, the
   execution loop, parallel execution, the commit convention, the stop states,
   and closure.
@@ -67,11 +68,13 @@ stops only at a valid stop state.
 - [`references/html-format.md`](references/html-format.md): the file and
   editing rules for the HTML artifact.
 - [`references/context-budget.md`](references/context-budget.md): log review
-  triggers, safe document compaction, bounded resume reads, and the cold-resume
-  check.
-- [`scripts/plans`](scripts/plans): `check` finds broken links and format
-  defects in HTML plans and indexes. `upgrade` puts the current
-  skill-owned blocks into a plan.
+  triggers, safe document compaction, the restructure procedure, bounded
+  resume reads, and the cold-resume check.
+- [`scripts/plans`](scripts/plans): the plan tool. Its `check` command
+  finds broken links, format defects, wait errors, and path conflicts in
+  HTML plans and indexes. Its `upgrade` command puts the current
+  skill-owned blocks into a plan. Its `reads` command counts the words
+  that each task reads.
 - [`GLOSSARY.md`](GLOSSARY.md): technical terms for prose verification.
 
 ## Maintenance

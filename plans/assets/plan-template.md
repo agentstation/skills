@@ -68,38 +68,40 @@ Promote this plan to `active` only when every item holds:
 
 ## Tasks
 
+A plan needs the fields Waits for, Paths, and Reads only when it runs
+tasks in parallel.
+
 ### AB0 Baseline
 
-- Problem: the plan needs a pinned baseline and the baseline result of
-  the suite tests that cover the affected behavior.
-- Owning seam and paths: this plan and `proof/plan-slug/`.
+- Waits for: none.
+- Paths: `proof/plan-slug/`
 - Steps: pin the baseline commit, create the proof root, run the suite
   tests for the affected behavior, record the counts.
-- Acceptance: the proof file records the baseline commit, the test
-  command, and the exact counts, with no production behavior change.
-- Fail-before: not applicable, because each later task adds its own
-  failing test.
+- Acceptance: the ledger evidence cell records the baseline commit, the
+  test command, and the exact counts. Production behavior does not change.
 - Verification: run the recorded test command and compare the counts.
 
 ### AB1 First implementation task
 
-- Problem: the defect or gap this task closes.
-- Owning seam and paths: module and files.
+- Waits for: AB0
+- Paths: `src/module/`
+- Reads: [Invariants](#invariants)
+- Problem: for a change to existing behavior, the defect that the task
+  closes. For new code, only a constraint that the contract does not give.
 - Steps: numbered actions.
 - Acceptance: named tests or measurable state assertions.
-- Fail-before: the suite test that must fail before the change.
+- Fail-before: for a change to existing behavior, the suite test that
+  must fail before the change.
 - Verification: exact commands.
 
 ### AB9 Cleanup
 
-- Problem: a merged plan must not linger as a stale control plane.
-- Owning seam and paths: this plan file, its proof root, and the plans
-  index.
+- Waits for: AB0, AB1
+- Paths: `plan-slug-plan.md`, `proof/plan-slug/`, `README.md`
 - Steps: confirm the merge of the final pull request, then delete the
   plan, the proof root, and the index entry.
 - Acceptance: the repository holds no reference to this plan, or the
   archive holds the completed plan.
-- Fail-before: not applicable, because the ledger row records the merge.
 - Verification: search the repository for the plan slug and confirm the
   end state.
 
@@ -114,16 +116,18 @@ is not progress state. Resume from Current resume state, the ledger, and
 verified git state.
 Read history only for a named evidence question.
 If compaction happens, continue from the plan and git state rather than
-restarting. Loop: run independent tasks in parallel. Mark each running task
-in_progress with its named owner and its own worktree and branch. A task
-starts only when its dependencies are terminal. For each task, use the
-testing skill. When the task changes behavior, change the suite test that
-owns the behavior and record its failure first. Then implement at the
-owning seam, run the verification commands,
-commit the work per the commit policy, write the proof file, append the
-execution log with the work commit, mark the task terminal with
-evidence, commit the plan update the same way, then start the next eligible
-task. Decide rather than ask. Mark a
+restarting. The value is the working change. Tests, proofs, and reviews
+verify it. Do not loop on them. Loop: run independent tasks in parallel.
+Mark each running task in_progress with its named owner and its own
+worktree and branch. A task starts only when its dependencies are
+terminal. For each task, use the testing skill. When the task changes
+behavior, write the suite test that owns the behavior and see it fail
+first. Record that failure only for a change to existing behavior. Then
+implement at the owning seam, run the verification commands, and
+commit the work per the commit policy. Write a proof file only for a
+probe or a measurement. Append the execution log with the work commit,
+mark the task terminal with evidence, and record the transition in a
+plan commit, then start the next eligible task. Decide rather than ask. Mark a
 wrong or already-satisfied task no-action with a one-line reason. Record
 a blocker and continue with the next eligible task. Binding constraints:
 [invariants and non-goals]. Commit policy: [commit policy]. Stop only at
