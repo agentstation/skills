@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -50,6 +52,55 @@ class DelegationContractTests(unittest.TestCase):
                           "--dangerously-bypass"):
             self.assertNotIn(forbidden, script)
 
+    def test_browser_resume_needs_a_session_and_the_answer_of_the_user(self) -> None:
+        session = "01a25170-8f34-7ba3-96ce-5189e8d37c17"
+        for arguments, message in (
+                (["not-a-session"], "give the session ID of the job"),
+                ([session], "give --answer-file"),
+                ([session, "--answer-file", "/nonexistent/answer.txt"], "cannot read the answer file"),
+                ([session, "--answer-file", str(BROWSER), "confirmed"], "unknown option 'confirmed'")):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run([str(BROWSER), "resume", *arguments], stdin=subprocess.DEVNULL,
+                                        capture_output=True, text=True, timeout=20, check=False)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+
+    def test_browser_resume_gives_the_chrome_devtools_server_of_the_run_again(self) -> None:
+        # `codex exec resume` does not keep the MCP servers of the first run, so
+        # the resume command must give them again. Stub programs stand in for
+        # Chrome, Codex, and the MCP server: no browser opens and no job starts.
+        session = "01a25170-8f34-7ba3-96ce-5189e8d37c17"
+        with tempfile.TemporaryDirectory() as directory:
+            stubs = Path(directory)
+            for name, body in (("curl", "exit 0"), ("chrome-devtools-mcp", "exit 0"),
+                               ("codex", 'printf "%s\\n" "$@"')):
+                stub = stubs / name
+                stub.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+                stub.chmod(0o755)
+            answer = stubs / "answer.txt"
+            answer.write_text("Question: Create the key?\nAnswer of the user: yes\n", encoding="utf-8")
+            environment = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"}
+
+            def codex_arguments(*arguments: str) -> list[str]:
+                result = subprocess.run([str(BROWSER), *arguments, "--cwd", directory],
+                                        stdin=subprocess.DEVNULL, env=environment,
+                                        capture_output=True, text=True, timeout=20, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout.splitlines()
+
+            first = codex_arguments("run", "--priority", "simple", "--task-file", str(answer))
+            resumed = codex_arguments("resume", session, "--priority", "simple",
+                                      "--answer-file", str(answer))
+
+        def servers(arguments: list[str]) -> list[str]:
+            return [value for value in arguments if value.startswith("mcp_servers.")]
+
+        self.assertEqual(resumed[:2], ["exec", "resume"])
+        self.assertIn(session, resumed)
+        self.assertEqual(len(servers(first)), 2)
+        self.assertEqual(servers(resumed), servers(first))
+        self.assertIn(f"Read {answer} first", resumed[-1])
+
     def test_browser_examples_use_the_script_and_a_known_priority(self) -> None:
         examples = re.findall(r"^scripts/codex-browser run (.*)$",
                               read("SKILL.md") + read("references/browser.md"), re.MULTILINE)
@@ -81,6 +132,19 @@ class DelegationContractTests(unittest.TestCase):
                                      capture_output=True, text=True, timeout=20, check=False)
         self.assertEqual(no_terminal.returncode, 2)
         self.assertIn("needs a terminal", no_terminal.stderr)
+
+    def test_desktop_resume_needs_a_session_and_the_answer_of_the_user(self) -> None:
+        session = "01a25170-8f34-7ba3-96ce-5189e8d37c17"
+        for arguments, message in (
+                (["not-a-session"], "give the session ID of the job"),
+                ([session], "give --answer-file"),
+                ([session, "--answer-file", "/nonexistent/answer.txt"], "cannot read the answer file"),
+                ([session, "--answer-file", str(DESKTOP), "confirmed"], "unknown option 'confirmed'")):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run([str(DESKTOP), "resume", *arguments], stdin=subprocess.DEVNULL,
+                                        capture_output=True, text=True, timeout=20, check=False)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
 
     def test_desktop_examples_use_the_script_and_a_known_priority(self) -> None:
         examples = re.findall(r"^scripts/codex-desktop run (.*)$",

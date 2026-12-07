@@ -10,6 +10,10 @@
 #   codex-desktop approve APP               Open Codex in this terminal to approve APP.
 #   codex-desktop run [--priority high|simple] [--effort LEVEL]
 #                     [--cwd DIR] (--task-file FILE | PROMPT)
+#   codex-desktop resume SESSION [--priority high|simple] [--effort LEVEL]
+#                     [--cwd DIR] --answer-file FILE
+#                                           Send the answer of the user to a job that
+#                                           stopped with a confirmation question.
 set -euo pipefail
 
 HIGH_MODEL="gpt-6.2-sol"
@@ -71,8 +75,44 @@ run_task() {
     </dev/null
 }
 
+resume_task() {
+  # Codex must confirm some actions with the user at the time of the action.
+  # A headless job cannot ask, so it stops with its question. The parent shows
+  # the question to the user and sends the answer of the user to the same job.
+  local session="${1:-}"
+  [[ "$session" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] \
+    || fail "give the session ID of the job. The header that the job writes to standard error has the line 'session id:'." 2
+  shift
+  local priority="high" effort="" cwd="$PWD" answer_file=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --priority) priority="${2:?}"; shift 2 ;;
+      --effort) effort="${2:?}"; shift 2 ;;
+      --cwd) cwd="${2:?}"; shift 2 ;;
+      --answer-file) answer_file="${2:?}"; shift 2 ;;
+      *) fail "unknown option '$1'." 2 ;;
+    esac
+  done
+  local model default_effort
+  read -r model default_effort <<<"$(model_selection "$priority")"
+  effort="${effort:-$default_effort}"
+  [ -n "$answer_file" ] || fail "give --answer-file with the question and the answer of the user." 2
+  [ -r "$answer_file" ] || fail "cannot read the answer file '$answer_file'." 2
+  command -v codex >/dev/null || fail "the codex CLI is not on PATH."
+
+  printf 'codex-desktop: resume session=%s model=%s effort=%s\n' "$session" "$model" "$effort" >&2
+  cd "$cwd"
+  exec codex exec resume \
+    -m "$model" -c "model_reasoning_effort=\"${effort}\"" \
+    -c 'sandbox_mode="workspace-write"' --skip-git-repo-check \
+    "$session" \
+    "Read ${answer_file} first. It contains your confirmation question and the answer that the user gave to it. If the user confirmed, continue the assignment from the step where you stopped. If the user did not confirm, stop. Use desktop computer use for all work in applications. Do not use the shell or AppleScript to operate an application. If the page or window where you stopped shows an expired session, an expired state, or an error, start that flow again from its first page." \
+    </dev/null
+}
+
 case "${1:-}" in
   approve) shift; approve_app "$@" ;;
   run) shift; run_task "$@" ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  resume) shift; resume_task "$@" ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
