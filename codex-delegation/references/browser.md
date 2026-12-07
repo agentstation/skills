@@ -38,6 +38,23 @@ scripts/codex-browser run --priority high --effort xhigh --task-file /absolute/t
 - Two tasks can run at the same time. Each task must open its own page and
   close only that page.
 
+## Resume a job that asks a question
+
+```bash
+scripts/codex-browser resume SESSION --priority high --answer-file /absolute/answer.txt
+```
+
+- `SESSION` is the session ID of the job. The header that the job writes to
+  standard error has the line `session id:`.
+- The answer file holds the question that the job asked and the exact answer
+  of the user. Read [the confirmation procedure](confirmations.md) first.
+- Use the priority, the effort, and the working directory of the first run.
+- A resumed session does not keep the MCP servers of the first run. The
+  script gives the Chrome DevTools MCP server again. The job lists the open
+  pages and selects the page where it stopped.
+- If that page is gone or shows an expired state, the job starts the flow
+  again from its first page.
+
 ## Limits
 
 - There is no approval prompt for a site, and there is no site list. The job
@@ -59,3 +76,4 @@ scripts/codex-browser run --priority high --effort xhigh --task-file /absolute/t
 | A tool call does not return | The MCP server cannot connect. | Run `scripts/codex-browser status`. |
 | `chrome-devtools-mcp is not on PATH` | The server is not installed. | Run `npm install -g chrome-devtools-mcp`. |
 | A sign-in page | The agent profile has no session. | The owner runs `scripts/codex-browser open`. |
+| The job stops with a question | The job needs the confirmation or an answer of the user. | Show the question to the user. Then use `scripts/codex-browser resume`. |

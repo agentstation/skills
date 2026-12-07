@@ -36,6 +36,10 @@ report the limitation. Do not silently change the model or effort.
 3. State the actions that the job must not take, such as account changes.
 4. State the stop condition.
 5. For a long task, save the text in a file. Tell Codex to read the file first.
+6. If a step changes something, read
+   [the confirmation procedure](references/confirmations.md). The user must
+   confirm some actions. For some of them, an approval in the assignment does
+   not count.
 
 Require the job to report URLs, page titles, visible results, errors, and
 unknowns.
@@ -80,6 +84,15 @@ prompt. If the job reports that computer use was not approved, stop. Tell the
 user to run `scripts/codex-desktop approve` for that application and to select
 "Always allow". Do not retry, do not answer the prompt for the user, and do
 not change Codex settings.
+
+### A job that stops with a question
+
+A headless job cannot ask the user a question, so it stops with the question.
+Show that question to the user. Send the answer of the user to the same job
+with the `resume` command of the same script. Never answer for the user. Read
+[the confirmation procedure](references/confirmations.md) first.
+
+### Other dispatch routes
 
 For Claude Code, `openai/codex-plugin-cc` is an alternative for a job that
 must run in the background. Read

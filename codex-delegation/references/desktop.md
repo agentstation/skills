@@ -37,6 +37,20 @@ scripts/codex-desktop run --priority high --effort xhigh --task-file /absolute/t
 - The task operates the real desktop of the owner. The owner can see each
   action and can press Escape to stop it.
 
+## Resume a job that asks for a confirmation
+
+```bash
+scripts/codex-desktop resume SESSION --priority high --answer-file /absolute/answer.txt
+```
+
+- `SESSION` is the session ID of the job. The header that the job writes to
+  standard error has the line `session id:`.
+- The answer file holds the question that the job asked and the exact answer
+  of the user. Read [the confirmation procedure](confirmations.md) first.
+- Use the priority, the effort, and the working directory of the first run.
+- A flow can have a time limit. After a long wait, the job starts the flow
+  again from its first page.
+
 ## Limits
 
 - An approval gives the job the full interface of that application. It does
@@ -55,4 +69,6 @@ scripts/codex-desktop run --priority high --effort xhigh --task-file /absolute/t
 |---|---|---|
 | `Computer Use was not approved to use <application>` | No "Always allow" approval exists. | Stop. Tell the user to run `scripts/codex-desktop approve`. |
 | The job does not start | Standard input is open. | Use the script, which closes standard input. |
+| The job stops with a confirmation question | Codex must confirm the action with the user at the time of the action. | Show the question to the user. Then use `scripts/codex-desktop resume`. |
+| The page after a confirmed action shows an expired state | The flow has a time limit, and the wait for the user was longer. | The resumed job starts the flow again. If it stops again at the action, show the new question to the user. Do not use the earlier answer again. |
 | A permission error from macOS | Accessibility or Screen Recording is off. | Stop. Tell the user to allow it in System Settings. |
