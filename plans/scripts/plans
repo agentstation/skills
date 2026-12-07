@@ -2,8 +2,10 @@
 """Check and upgrade HTML plans and plans index pages.
 
   plans check FILE...          Report broken links, plan format defects,
-                               waits for unknown tasks, wait cycles, and
-                               paths that two unordered tasks write.
+                               waits for unknown tasks, wait cycles, paths
+                               that two unordered tasks write, and users
+                               of an interface that do not wait for its
+                               owner.
   plans upgrade [--dry-run] FILE...
                                Replace the skill-owned blocks in each plan
                                with the ones from assets/plan-template.html.
@@ -249,9 +251,9 @@ class Plan:
             self.tree.texts[i] if i in texts and i not in hidden else " "
             for i in flow(self.tree.root)).split())
 
-    def target(self, node):
-        """Return the text indexes below one Reads target. A heading takes
-        the siblings up to the next heading of the same or a higher level."""
+    def part(self, node):
+        """Return the node. A heading takes the siblings up to the next
+        heading of the same or a higher level."""
         nodes = [node]
         if node.tag in HEADINGS and node.parent is not None:
             siblings = node.parent.children
@@ -260,13 +262,31 @@ class Plan:
                         and item.tag[1] <= node.tag[1]):
                     break
                 nodes.append(item)
+        return nodes
+
+    def target(self, node):
+        """Return the text indexes below one Reads target."""
         texts = set()
-        for item in nodes:
+        for item in self.part(node):
             if isinstance(item, int):
                 texts.add(item)
             else:
                 texts.update(i for i in walk(item) if isinstance(i, int))
         return texts
+
+    def interfaces(self):
+        """Return the name, the owner cell, and the users cell of each row
+        of the Interfaces table."""
+        node = self.tree.by_id.get("interfaces")
+        rows = []
+        for item in self.part(node) if node is not None else []:
+            for row in walk(item) if isinstance(item, Node) else []:
+                if isinstance(row, Node) and row.tag == "tr":
+                    cells = [self.text(c) for c in row.children
+                             if isinstance(c, Node) and c.tag == "td"]
+                    if len(cells) >= 3:
+                        rows.append(cells[:3])
+        return rows
 
     def reads(self, task_id):
         """Return the contract and the read set of one task as text sets."""
@@ -332,6 +352,18 @@ def check_tasks(plan, row_ids, report):
                         report("error", "path conflict: %s writes %s, %s "
                                "writes %s, and no wait orders the two tasks"
                                % (first, a, second, b))
+    for name, owner, users in plan.interfaces():
+        owners = named(owner, row_ids)
+        for user in named(users, tasks) if len(owners) == 1 else []:
+            if user != owners[0] and owners[0] not in earlier[user]:
+                report("error", "interface %s: %s does not wait for the "
+                       "owner %s" % (" ".join(name.split()), user, owners[0]))
+
+
+def named(text, ids):
+    """Return each ID from ids that the text names, in text order."""
+    words = [w.rstrip(".") for w in re.findall(r"[\w.-]+", text)]
+    return [w for i, w in enumerate(words) if w in ids and w not in words[:i]]
 
 
 _pages = {}

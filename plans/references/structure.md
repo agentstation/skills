@@ -170,7 +170,14 @@ A parallel plan also needs:
 - An Interfaces section between Scope and the status ledger. Each row is
   a type, function, schema, file layout, or page slot that one task makes
   and other tasks use. Each row names the interface, its one owner task,
-  its users, and the contract. A user changes no file of the owner.
+  its users, and the contract. State that two tasks read or write is a
+  row too. The contract gives each input that a user needs and the result
+  of a failed precondition.
+- A wait of each user task for the owner task, directly or through other
+  tasks. `plans check` reports a missing wait.
+- No change by a user to a file of the owner, with one exception. A task
+  that needs a new call adds it to the owner module in a separate commit.
+  That commit also changes the fake and each adapter that exists.
 - Separate paths for tasks with no order between them. `plans check`
   reports a conflict.
 - A mark on each task that only the orchestrator or the owner can do.
@@ -179,7 +186,9 @@ A parallel plan also needs:
 A task that waits for an external system, an approval, or a live proof
 stays off the longest chain. Split it into "port and fake", then "adapter
 and proof". User tasks wait for the first. Only the integration waits for
-the second.
+the second. One task owns the change from each fake to its adapter in the
+deployed environment. A registration with an external service has one
+owner task, and a file in the repository holds its settings.
 
 ## Status ledger rules
 
@@ -271,6 +280,9 @@ its task contract, and its read set, and not the full plan. Keep each read
 set small. Run `scripts/plans reads`, and trim or split the largest read
 sets first. Keep facts that no task needs out of the plan.
 
+- Before promotion, give one task contract and its read set to an agent
+  with no other context. Add each fact that the agent needs and cannot
+  find.
 - Keep each proof file short. It points to the tests and the commits that
   hold the detail.
 - Put current state and the ledger before detailed task content. In HTML,
