@@ -3,9 +3,9 @@
 This Agent Skill lets a harness that is not Codex run browser use and computer
 use on Codex. The parent session keeps the task and verifies the result.
 
-Codex runs a high-priority task on `gpt-6.2-sol` with effort `high`, and a
+Codex runs a high-priority task on `gpt-6.1-sol` with effort `high`, and a
 simple task on `gpt-6.1-terra` with effort `medium`. A long flow, an action
-that cannot be undone, or a retry uses `gpt-6.2-sol` with effort `xhigh`.
+that cannot be undone, or a retry uses `gpt-6.1-sol` with effort `xhigh`.
 
 ## Requirements
 

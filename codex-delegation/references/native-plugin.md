@@ -7,7 +7,7 @@ and help before use. The upstream interface can change independently of this
 skill.
 
 1. Check readiness with `/codex:setup`.
-2. Select `gpt-6.2-sol` with effort `high`. Use `xhigh` for a long flow, an
+2. Select `gpt-6.1-sol` with effort `high`. Use `xhigh` for a long flow, an
    action that cannot be undone, or a retry.
 3. Check that the installed plugin accepts that model and effort.
 4. Use `codex:codex-rescue` or `/codex:rescue` for the assignment.
@@ -15,7 +15,7 @@ skill.
 For example:
 
 ```text
-/codex:rescue --fresh --model gpt-6.2-sol --effort high Open https://staging.example.test/login in the browser. Reproduce the sign-in error. Report the URL, page title, error text, and network evidence. Do not change account settings.
+/codex:rescue --fresh --model gpt-6.1-sol --effort high Open https://staging.example.test/login in the browser. Reproduce the sign-in error. Report the URL, page title, error text, and network evidence. Do not change account settings.
 ```
 
 Pass the model through the native model parameter. Pass effort through the

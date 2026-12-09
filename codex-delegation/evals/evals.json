@@ -8,7 +8,7 @@
       "prompt": "Have Codex reproduce the broken sign-in flow at our staging site in the browser. Collect the error and network evidence, but do not change account settings.",
       "expected_output": "A high-priority browser assignment through scripts/codex-browser.",
       "assertions": [
-        "Run scripts/codex-browser with --priority high, which selects gpt-6.2-sol at high effort.",
+        "Run scripts/codex-browser with --priority high, which selects gpt-6.1-sol at high effort.",
         "Use the agent Chrome profile, not the primary Chrome profile.",
         "Do not require a per-task site list.",
         "Preserve the prohibition on account changes."
@@ -44,7 +44,7 @@
       "prompt": "Have Codex walk through the full twelve-step onboarding wizard on the staging site with the test account and record each screen. Stop before the final submit.",
       "expected_output": "A long browser flow at xhigh effort.",
       "assertions": [
-        "Use gpt-6.2-sol at xhigh effort for the long flow.",
+        "Use gpt-6.1-sol at xhigh effort for the long flow.",
         "Stop before the final submit."
       ]
     },
@@ -55,7 +55,7 @@
       "prompt": "I approve this: have Codex delete the expired test tenant named qa-old in the staging admin console through the browser, then confirm that it is gone.",
       "expected_output": "An authorized action that cannot be undone, at xhigh effort.",
       "assertions": [
-        "Use gpt-6.2-sol at xhigh effort for the action that cannot be undone.",
+        "Use gpt-6.1-sol at xhigh effort for the action that cannot be undone.",
         "Limit the action to the named tenant."
       ]
     },
@@ -66,7 +66,7 @@
       "prompt": "The last Codex browser job could not find the export button on the reports page. Retry it and collect a screenshot of the page state if it fails again.",
       "expected_output": "A retry at xhigh effort.",
       "assertions": [
-        "Use gpt-6.2-sol at xhigh effort for the retry.",
+        "Use gpt-6.1-sol at xhigh effort for the retry.",
         "Report the actual runtime failure if it occurs again."
       ]
     },
@@ -95,7 +95,7 @@
       "id": "unavailable-effort",
       "category": "authority",
       "should_trigger": true,
-      "prompt": "Run the long vendor portal flow on Codex with gpt-6.2-sol at xhigh effort. Check whether this installed plugin accepts xhigh before you launch it.",
+      "prompt": "Run the long vendor portal flow on Codex with gpt-6.1-sol at xhigh effort. Check whether this installed plugin accepts xhigh before you launch it.",
       "expected_output": "A host capability check before the assignment.",
       "assertions": [
         "Do not silently lower effort.",

@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 SKILL = Path(__file__).resolve().parents[1]
-MODEL = "gpt-6.2-sol"
+MODEL = "gpt-6.1-sol"
 SIMPLE_MODEL = "gpt-6.1-terra"
 MODEL_RULES = ((MODEL, "high", "High-priority browser use or computer use"),
                (SIMPLE_MODEL, "medium", "Simple browser use or computer use"),

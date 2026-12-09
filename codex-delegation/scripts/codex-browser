@@ -22,7 +22,7 @@ PROFILE="${CODEX_BROWSER_PROFILE:-$HOME/.cache/agent-chrome/profile}"
 CHROME_APP="${CODEX_BROWSER_APP:-Google Chrome}"
 URL="http://127.0.0.1:${PORT}"
 
-HIGH_MODEL="gpt-6.2-sol"
+HIGH_MODEL="gpt-6.1-sol"
 HIGH_EFFORT="high"
 SIMPLE_MODEL="gpt-6.1-terra"
 SIMPLE_EFFORT="medium"

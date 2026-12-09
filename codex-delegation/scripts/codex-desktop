@@ -16,7 +16,7 @@
 #                                           stopped with a confirmation question.
 set -euo pipefail
 
-HIGH_MODEL="gpt-6.2-sol"
+HIGH_MODEL="gpt-6.1-sol"
 HIGH_EFFORT="high"
 SIMPLE_MODEL="gpt-6.1-terra"
 SIMPLE_EFFORT="medium"

@@ -59,7 +59,10 @@ A fixed table in `scripts/wrapper/reviewer.py` selects the reviewer:
 | Host | Engine | Model | Effort |
 |---|---|---|---|
 | Codex (`CODEX_SANDBOX` or `CODEX_THREAD_ID` is set) | `claude` | `claude-opus-5-5` | `high` |
-| All other hosts | `codex` | `gpt-6.2-sol` | `high` |
+| All other hosts | `codex` | `gpt-6.1-sol` | `high` |
+
+Do not select `gpt-6.2-sol` as a reviewer. Its false positive rate is too
+high.
 
 A Codex reviewer uses the standard service tier. Pass `--codex-speed` to select
 a different tier.

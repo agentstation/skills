@@ -25,9 +25,9 @@ describe and test the helper. Read them at the imported commit:
 https://github.com/openclaw/agent-skills/tree/966eda5d1c937f05a46ecaa5838d13f6e358e324/skills/autoreview
 
 The vendored helper keeps its own model names. Its built-in Codex default is
-`gpt-6.1-sol`, and its effort tables name `gpt-6-astra`. The local layer
-supplies the reviewer defaults, so these names apply only when a caller
-selects them.
+`gpt-6.1-sol`, which is also the Codex reviewer of the local layer. Its effort
+tables name `gpt-6-astra` and `gpt-6.2-sol`. The local layer supplies the
+reviewer defaults, so the other names apply only when a caller selects them.
 
 ## Local layer
 

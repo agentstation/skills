@@ -17,9 +17,9 @@ another Codex job.
 
 | Task | Model | Effort |
 |---|---|---|
-| High-priority browser use or computer use | `gpt-6.2-sol` | `high` |
+| High-priority browser use or computer use | `gpt-6.1-sol` | `high` |
 | Simple browser use or computer use | `gpt-6.1-terra` | `medium` |
-| A long flow, an action that cannot be undone, or a retry | `gpt-6.2-sol` | `xhigh` |
+| A long flow, an action that cannot be undone, or a retry | `gpt-6.1-sol` | `xhigh` |
 
 A task is simple when it reads or checks a small number of pages and changes
 nothing. A task is high priority when it signs in, submits a form, changes

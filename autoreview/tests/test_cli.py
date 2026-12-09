@@ -105,7 +105,7 @@ def test_pre_pr_gate_reaches_upstream_with_legacy_config(repo, clean_env, tmp_pa
     assert "gate: pre-pr (configured cadence: pre-pr)" in result.stdout
     assert "reviewer selection: codex (non-Codex host)" in result.stdout
     assert "autoreview target: branch" in result.stdout
-    assert "model: gpt-6.2-sol" in result.stdout
+    assert "model: gpt-6.1-sol" in result.stdout
     assert "thinking: high" in result.stdout
     assert "ref: main" in result.stdout
     assert "ignoring legacy config keys" in result.stderr

@@ -4,7 +4,7 @@ import pytest
 
 from wrapper.reviewer import codex_speed_default, reviewer_arguments
 
-CODEX = ["--engine", "codex", "--model", "codex=gpt-6.2-sol", "--thinking", "codex=high"]
+CODEX = ["--engine", "codex", "--model", "codex=gpt-6.1-sol", "--thinking", "codex=high"]
 CLAUDE = ["--engine", "claude", "--model", "claude=claude-opus-5-5", "--thinking", "claude=high"]
 
 
@@ -36,7 +36,7 @@ def test_explicit_engine_keeps_table_defaults(upstream, clean_env):
 
 def test_explicit_model_and_thinking_win(upstream, clean_env):
     assert select(upstream, clean_env, models=["gpt-6-sol"])[0] == ["--engine", "codex", "--thinking", "codex=high"]
-    assert select(upstream, clean_env, efforts=["xhigh"])[0] == ["--engine", "codex", "--model", "codex=gpt-6.2-sol"]
+    assert select(upstream, clean_env, efforts=["xhigh"])[0] == ["--engine", "codex", "--model", "codex=gpt-6.1-sol"]
     assert select(upstream, clean_env, models=["codex=gpt-6-sol"], efforts=["codex=low"])[0] == ["--engine", "codex"]
 
 

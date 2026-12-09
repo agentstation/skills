@@ -17,7 +17,7 @@ These examples assume `CLAUDE_PLUGIN_ROOT` resolves to the installed Codex plugi
 Replace each path and job identifier with the actual value before use.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" task --cwd /absolute/repository --model gpt-6.2-sol --effort high "Read /absolute/task.txt first. Use the browser only. Make no account changes."
+node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.mjs" task --cwd /absolute/repository --model gpt-6.1-sol --effort high "Read /absolute/task.txt first. Use the browser only. Make no account changes."
 ```
 
 ```bash
