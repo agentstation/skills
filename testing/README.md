@@ -25,17 +25,10 @@ The skill has no scripts and no dependencies.
 
 ## Agent contract
 
-[`SKILL.md`](SKILL.md) directs the coding agent to:
-
-1. Find the test that owns each behavior, and run it.
-2. Select the seam without a question to the user.
-3. Change the owner, or add one case, and see it fail on its assertion.
-4. Make the smallest change that passes the test.
-5. Do steps 3 and 4 for one behavior at a time.
-6. Run the repository checks that match the change.
-7. Report the seam, the test names, both results, and the exact counts.
-
-Each step in `SKILL.md` ends with the condition that makes it complete.
+[The skill](SKILL.md) identifies the public interface and its owning test.
+For each behavior, the test must fail for the intended reason before the
+fix and pass afterward. Report the interface, test names, results, and
+counts from the relevant repository checks.
 
 The reference files hold examples of good and bad tests, the rules for
 mocks, and the procedure to repair a brittle test.

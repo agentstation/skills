@@ -54,26 +54,17 @@ A manual request runs at all cadences:
 
 ## Reviewer
 
-A fixed table in `scripts/wrapper/reviewer.py` selects the reviewer:
-
-| Host | Engine | Model | Effort |
-|---|---|---|---|
-| Codex (`CODEX_SANDBOX` or `CODEX_THREAD_ID` is set) | `claude` | `claude-opus-5-5` | `high` |
-| All other hosts | `codex` | `gpt-6.1-sol` | `high` |
-
-Do not select `gpt-6.2-sol` as a reviewer. Its false positive rate is too
-high.
+The [reviewer table](scripts/wrapper/reviewer.py) selects the default
+reviewer for the host. Use `--dry-run` to check the selection and scope
+without a model call. Keep the host's model restrictions in effect.
 
 A Codex reviewer uses the standard service tier. Pass `--codex-speed` to select
 a different tier.
 
-Pass `--engine`, `--model`, or `--thinking` to change the selection. For a
-high-risk change, run the review two times, one time for each engine:
-
-```bash
-"$AUTOREVIEW" --mode branch --base origin/main --engine codex
-"$AUTOREVIEW" --mode branch --base origin/main --engine claude
-```
+Use `--engine`, `--model`, or `--thinking` for an authorized override.
+For a high-risk change, check the review policy before requesting a second
+engine. Run both engines when the policy or the user requires both.
+Count a completed review of the same diff toward that requirement.
 
 ## Findings
 

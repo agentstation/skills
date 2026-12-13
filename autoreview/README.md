@@ -43,9 +43,9 @@ Pass `--dry-run` to build and check the review plan without a model call.
 
 ## Reviewer
 
-On a Codex host, Claude Opus 5.5 at high effort reviews the change. On all
-other hosts, Codex `gpt-6.1-sol` at high effort reviews it. Pass `--engine`,
-`--model`, or `--thinking` to change the selection.
+[Reviewer selection](scripts/wrapper/reviewer.py) defines the defaults for
+each host. Check the effective reviewer with `--dry-run`. See
+[review options](SKILL.md#reviewer) for overrides.
 
 ## Findings
 

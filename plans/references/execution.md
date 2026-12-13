@@ -22,22 +22,18 @@ contracts and relevant current proof. Required reference owners:
 <documents by scope>. Work in <worktree path> on branch <branch>. Chat history
 is not progress state. Resume from Current resume state, the ledger, and
 verified git state.
-Read history only for a named evidence question.
-If compaction happens, continue from the plan and git state rather than
-restarting. The value is the working change. Tests, proofs, and reviews
-verify it. Do not loop on them. Loop: run independent tasks in parallel.
-Mark each running task in_progress with its named owner and its own
-worktree and branch. A task starts only when its dependencies are
-terminal. For each task, use the testing skill. When the task changes
-behavior, write the suite test that owns the behavior and see it fail
-first. Record that failure only for a change to existing behavior. Then
-implement at the owning seam, run the verification commands, and
-commit the work per the commit policy. Write a proof file only for a
-probe or a measurement. Append the execution log with the work commit,
-mark the task terminal with evidence, and record the transition in a
-plan commit, then start the next eligible task. Decide rather than ask. Mark a
-wrong or already-satisfied task no-action with a one-line reason. Record
-a blocker and continue with the next eligible task. Binding constraints:
+Use history only to answer a specific evidence question.
+Resume active tasks first. Start a task when its dependencies are complete.
+Run independent tasks in parallel only when useful and authorized. Record
+each active owner and worktree. Keep parallel edits in separate worktrees.
+For behavior changes, use the testing skill and see the test fail first.
+Record the failure for a change to existing behavior. Verify the result
+against the task criteria. Put only probes and measurements in proof files.
+Update the ledger, log, and resume state with results and source revisions.
+Follow the commit policy for both work and plan changes. If commits are
+outside scope, identify the working changes instead.
+Mark unnecessary tasks no-action with a reason. Record blockers and continue
+with eligible work. Stay within the authorized scope. Binding constraints:
 <invariants and non-goals>. Commit policy: <commit policy>. Stop only at
 a valid stop state from the plans skill. Before you stop, update the
 ledger and the log, and replace Current resume state. The status line links
@@ -54,11 +50,11 @@ Fill every placeholder with an exact value.
 3. Inspect `git status`. Attribute each dirty file to an `in_progress`
    task or to prior user work that you must preserve. Stop on dirty files
    you cannot attribute.
-4. Resume every `in_progress` task first. Then start every eligible `todo`
-   task, per [Parallel execution](#parallel-execution).
+4. Resume active tasks, then select eligible work. See
+   [Parallel execution](#parallel-execution).
 5. Read the task's files and the tests that cover them before you edit.
    Load the task contract and relevant proof, not the whole history.
-6. Load the `testing` skill. Change or add the suite test that owns the
+6. For behavior changes, use the `testing` skill. Change or add the test for the
    behavior, and run it to see it fail. For a change to existing
    behavior, record that failure as fail-before evidence. When the task
    changes no behavior, record that fact and add no test.
@@ -79,7 +75,9 @@ Rerun the focused check and the task verification before you continue.
 
 ## Parallel execution
 
-Prioritize parallelism. Start every eligible task at once.
+Choose sequential or parallel execution based on dependencies, shared
+resources, and the value of concurrent work. A plan does not itself
+authorize delegation.
 
 - A `todo` task is eligible when each task in its `Waits for` field is
   terminal. Without that field, use the dependencies that its contract
@@ -89,12 +87,12 @@ Prioritize parallelism. Start every eligible task at once.
   path rule and the Interfaces section.
 - The orchestrator does each task that the plan marks for it, with no
   subagent.
-- Give each running task a named owner (an agent or a session) and its own
-  worktree and branch. Record both in its evidence cell.
+- Record the owner and worktree in each active task's evidence cell.
+  Give concurrent tasks separate branches and worktrees.
 - The orchestrator is the session that drives the plan. It reviews
   delegated work before merge. It keeps the ledger and Current resume state
-  current. It deletes the local and remote branches and worktrees of merged
-  work.
+  current. It removes merged branches and worktrees only when the user or
+  workflow authorizes cleanup.
 - A peer orchestrator owns each other plan. Coordinate with it. Never drive
   its plan.
 

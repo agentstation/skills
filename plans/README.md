@@ -31,9 +31,9 @@ agent copies a template and completes the required sections:
   reads each listed plan and shows live progress for the active plans.
 
 A plan with status `active` and a complete goal block runs without further
-prompting. Paste the goal block to start or resume execution. The agent runs
-independent tasks in parallel, verifies each task, records the evidence, and
-stops only at a valid stop state.
+prompting. Paste the goal block to start or resume execution. The agent can run
+independent tasks in parallel. It verifies each task, records the evidence,
+and stops only at a valid stop state.
 
 ## How a plan works
 
