@@ -280,9 +280,9 @@ its task contract, and its read set, and not the full plan. Keep each read
 set small. Run `scripts/plans reads`, and trim or split the largest read
 sets first. Keep facts that no task needs out of the plan.
 
-- Before promotion, give one task contract and its read set to an agent
-  with no other context. Add each fact that the agent needs and cannot
-  find.
+- Before promotion, check that the task contract and its read set suffice
+  without chat history. Use the [resume check](context-budget.md#cold-resume-check)
+  to identify missing facts.
 - Keep each proof file short. It points to the tests and the commits that
   hold the detail.
 - Put current state and the ledger before detailed task content. In HTML,

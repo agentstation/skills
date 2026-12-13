@@ -17,24 +17,13 @@ directory is not proof, because no repository check runs it.
 
 ## Steps
 
-1. **Find the owner.** Search the suite for each public name that the change
-   touches. Run the tests that you find. The step is complete when each
-   behavior in the task has a named owner or the label "no owner".
-2. **Select the seam.** Take the seam that the callers use, and decide
-   without a question to the user. The step is complete when you can state
-   the seam, what it proves, and what it omits.
-3. **Go red.** Change the owner. For "no owner", add one case in the file
-   that owns the seam. The step is complete when the [Red](#red) condition
-   for the case is true.
-4. **Go green.** Make the smallest change that passes the test. The step is
-   complete when the test file passes.
-5. **Take the next slice.** Do steps 3 and 4 for one behavior at a time. The
-   step is complete when each behavior in the task has met its Red
-   condition and its tests are green.
-6. **Run the repository checks** that match the change. The step is complete
-   when you have the exact counts of passed, failed, and skipped tests.
-7. **Report.** The step is complete when the report holds each item in
-   [Report](#report).
+Find the public interface that callers use and the suite test that owns
+the behavior. Run the relevant tests. If no test owns the behavior, add
+one case at that interface. State what the test proves and what it omits.
+
+For each behavior, see the test [fail for the intended reason](#red).
+Make the smallest change that passes it. Run the repository checks that
+cover the change and [report the results](#report).
 
 ## Seam
 
@@ -101,7 +90,7 @@ value changes only when the requirement changes.
 
 ## Report
 
-- The seam statement from step 2.
+- The public interface, what the test proves, and what it omits.
 - Each test that you added, changed, or deleted, by name. Give the reason
   for each deletion.
 - The red result: the command and the line that shows the failure.

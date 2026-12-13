@@ -55,10 +55,10 @@ Markdown is the fallback when the repository requires it.
   with the `testing` skill. Record that failure only for a change to
   existing behavior. Write a proof file only for a probe or a measurement.
   Keep tests, scripts, and source copies out of the proof root.
-- Prioritize parallelism. Run independent tasks at the same time, each
-  `in_progress` with a named owner and its own worktree. A task waits only
-  on a real dependency. Parallel tasks name their waits, their interfaces,
-  and separate paths.
+- Run eligible tasks together when that saves time and the work is
+  independent. Respect host and user limits on delegation. For parallel
+  work, record each owner, dependency, interface, and separate worktree.
+  Keep approval and deployment decisions with the authorized owner.
 - When the commit policy permits, record ledger transitions in a plan
   commit after the work commits. One plan commit can record several
   transitions.

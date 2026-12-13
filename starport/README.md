@@ -32,6 +32,8 @@ skill available across repositories.
 
 ## Provenance
 
+This mirror uses Starport commit `a8562b1dc7450b14539c97884a9d0a71b245b299`.
+
 The Starport repository owns this skill. Update the mirror from
 `skills/starport/SKILL.md` there, and record the upstream commit in the
 mirror commit message.
