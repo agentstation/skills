@@ -43,7 +43,7 @@ class Decision:
     base: str | None = None
 
 
-def is_substantive_code_path(raw_path: str) -> bool:
+def is_substantive_code_path(raw_path: str, *, target: str = "local") -> bool:
     path = PurePosixPath(raw_path)
     name = path.name.lower()
     if {part.lower() for part in path.parts} & NONSUBSTANTIVE_PATH_PARTS:
@@ -58,13 +58,14 @@ def is_substantive_code_path(raw_path: str) -> bool:
         or name.endswith(".generated.js")
     ):
         return False
-    return path.suffix.lower() in SUBSTANTIVE_CODE_SUFFIXES
+    return path.suffix.lower() in SUBSTANTIVE_CODE_SUFFIXES or (target == "branch" and path.name.endswith(".sql.gz"))
 
 
 def changed_paths(upstream: ModuleType, repo: Path, target: str, ref: str | None, commit: str) -> set[str]:
     flags = upstream.SAFE_DIFF_FLAGS
     if target == "local":
-        names = set(upstream.git_path_list(repo, "diff", *flags, "--name-only", "--cached", "-z"))
+        staged_base = ("--end-of-options", ref) if ref is not None else ()
+        names = set(upstream.git_path_list(repo, "diff", *flags, "--name-only", "--cached", "-z", *staged_base))
         names.update(upstream.git_path_list(repo, "diff", *flags, "--name-only", "-z"))
         names.update(path for path in upstream.untracked_sources(repo).files if not path.endswith("/"))
         return names
@@ -93,16 +94,16 @@ def decide(
         return Decision()
     if gate != automation.cadence:
         return Decision(skip=CADENCE_SKIP.format(gate=gate, cadence=automation.cadence))
-    if gate == "pre-pr" and mode == "auto":
+    if gate == "pre-pr":
         if upstream.is_dirty(repo):
             raise SystemExit(DIRTY_PRE_PR)
-        mode = "branch"
+        if mode == "auto":
+            mode = "branch"
     if not automation.substantive_only:
         return Decision(mode=mode)
     target, ref = upstream.choose_target(repo, mode, base)
-    if not any(is_substantive_code_path(path) for path in changed_paths(upstream, repo, target, ref, commit)):
+    paths = changed_paths(upstream, repo, target, ref, commit)
+    if not any(is_substantive_code_path(path, target=target) for path in paths):
         return Decision(skip=NO_SUBSTANTIVE_SKIP)
     # Pin the resolved target so the review covers the diff that this gate classified.
-    if target == "branch":
-        return Decision(mode="branch", base=ref)
-    return Decision(mode=target)
+    return Decision(mode=target, base=ref)

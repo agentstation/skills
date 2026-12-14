@@ -1,8 +1,8 @@
 # Testing Agent Skill
 
-This Agent Skill makes a coding agent prove a change with a small number of
-tests in the repository suite. Each test asserts behavior at a public
-interface, and each behavior has one owning test.
+This Agent Skill separates test-first proof from permanent coverage.
+Keep a case when it catches a meaningful regression that other checks miss
+and its value justifies the maintenance cost. See [Retention](SKILL.md#retention).
 
 The skill prevents these defects:
 

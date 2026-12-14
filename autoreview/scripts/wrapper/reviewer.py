@@ -6,6 +6,7 @@ A Codex host gets a Claude reviewer. All other hosts get a Codex reviewer.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from types import ModuleType
 from typing import NamedTuple
@@ -18,7 +19,7 @@ class Reviewer(NamedTuple):
 
 # Do not use gpt-6.2-sol here. Its false positive rate is too high for a review.
 REVIEWER_BY_ENGINE = {
-    "codex": Reviewer("gpt-6.1-sol", "high"),
+    "codex": Reviewer("gpt-6.3-astra", "high"),
     "claude": Reviewer("claude-opus-5-5", "high"),
 }
 CODEX_HOST_ENV = ("CODEX_SANDBOX", "CODEX_THREAD_ID")
@@ -69,12 +70,18 @@ def reviewer_arguments(
     return prefix, f"reviewer selection: {engine} ({source})"
 
 
-def codex_speed_default(env: Mapping[str, str], arguments: list[str]) -> str | None:
-    """Return the Codex speed to set when the caller selected no service tier."""
-    if env.get("AUTOREVIEW_CODEX_SPEED", "").strip():
-        return None
-    if "service_tier" in env.get("AUTOREVIEW_CODEX_CONFIG", ""):
-        return None
-    if any(token.split("=", 1)[0] == "--codex-speed" or "service_tier" in token for token in arguments):
-        return None
-    return CODEX_SPEED
+def install_reviewer_policy(upstream: ModuleType) -> None:
+    """Apply local policy after upstream resolves model and fallback overrides."""
+    # Let upstream parse tier options and apply its usual precedence.
+    upstream.DEFAULT_CODEX_SPEED = CODEX_SPEED
+    reviewer_args = upstream.reviewer_args
+
+    def checked_reviewers(args):
+        reviewers = reviewer_args(args)
+        for reviewer in reviewers:
+            for models in (reviewer.model, reviewer.fallback_model):
+                if models and re.search(r"(?:^|[,/:\s])gpt-6\.2-sol(?:$|[,/:\s])", models, re.IGNORECASE):
+                    raise SystemExit("autoreview: gpt-6.2-sol is disabled")
+        return reviewers
+
+    upstream.reviewer_args = checked_reviewers
