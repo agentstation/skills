@@ -125,3 +125,15 @@ def test_help_lists_layer_and_upstream_options(repo, clean_env):
     assert result.returncode == 0
     assert "--gate {manual,pre-pr,item,task,phase,step}" in result.stdout
     assert "--max-review-passes" in result.stdout
+
+
+@pytest.mark.parametrize("flags,expected", [
+    ([], "off"),
+    (["--no-web-search"], "off"),
+    (["--web-search"], "on"),
+])
+def test_review_search_requires_opt_in(repo, clean_env, flags, expected):
+    commit(repo, {"app.py": "print(42)\n"}, "change")
+    result = run_entry(repo, clean_env, "--mode", "branch", "--base", "main", "--dry-run", *flags)
+    assert result.returncode == 0, result.stderr
+    assert f"web_search: {expected}" in result.stdout
