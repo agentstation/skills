@@ -38,6 +38,10 @@ that Astra wrote, use one reviewer at high effort according to the task.
 - Use Fable 5.2 for hard reasoning, unclear requirements or feasibility.
 - Use Gemini Neon for performance, simplification and code removal.
 
+For code that Gemini Neon wrote, use GPT-6.3 Astra at medium effort.
+For autoreview on any host, pass
+`--engine codex --model gpt-6.3-astra --thinking medium`.
+
 For code that Opus wrote, use Astra high. Reserve Sol 6.1 (`gpt-6.1-sol`)
 for councils that permit OpenAI reviewers and explicit Sol loops on
 non-OpenAI code. Resolve “latest Sol” to Sol 6.1. Keep Sol 6.2
