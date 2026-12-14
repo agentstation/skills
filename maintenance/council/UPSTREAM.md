@@ -1,8 +1,8 @@
 # Council updates
 
 AgentStation derives this skill from [tstack](https://github.com/t3dotgg/tstack/tree/main/skills/council).
-The `upstream-commit` field in [SKILL.md](SKILL.md) identifies the base.
-[LICENSE.upstream](LICENSE.upstream) contains the MIT license.
+The `upstream-commit` field in [SKILL.md](../../council/SKILL.md) identifies the base.
+[LICENSE.upstream](../../council/LICENSE.upstream) contains the MIT license.
 
 AgentStation selects reviewers by task, checks optimization claims and uses
 the local testing policy. Preserve these changes when upstream changes.
@@ -31,5 +31,6 @@ accept the changes.
 
 Then update the skill and set `upstream-commit` to
 the full value of `$next`. Run `scripts/validate-skills` and the writing
-linter. After publication, refresh from `agentstation/skills`. A direct
-install from tstack replaces the local changes.
+linter. After the merge, use [skill-management](../../skill-management/SKILL.md)
+to refresh council from `agentstation/skills`. A direct install from tstack
+replaces the local changes.
