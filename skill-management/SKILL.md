@@ -1,6 +1,6 @@
 ---
 name: skill-management
-description: Global Agent Skills setup that all harnesses share. Use before you add, update, remove, or edit a global skill. Use when the user asks which skills are installed, where a skill comes from, or how the harness links work, and when a harness does not find a skill.
+description: Global Agent Skills setup that all harnesses share. Use before you add, update, remove, or edit a global skill. Use when the user asks which skills are installed, where a skill comes from, or how the harness links work, and when a harness cannot find or read a skill.
 compatibility: Requires Node.js with npx for the skills CLI, and Python 3.10 or later for the inventory script.
 ---
 
@@ -111,4 +111,5 @@ session.
 | `<name> is in the lock file but not in the canonical directory` | Add the skill again from its source. |
 | `<path> is a broken link` | The skill was removed. Delete only that link. |
 | `<path> has no link for <name>` | Add the skill again with an `-a` option for that harness. |
+| Antigravity lists a skill but denies `read_file` | Check [Antigravity CLI read access](README.md#antigravity-cli-read-access). |
 | A harness does not list a new skill | Start a new session. A harness reads the skills at the start. |
