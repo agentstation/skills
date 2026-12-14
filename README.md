@@ -9,10 +9,11 @@ Reusable Agent Skills for Claude Code, Codex, and compatible hosts.
 | `goago` | Runs and remediates the goago restriction-only Go linter. | [goago/README.md](goago/README.md) |
 | `use-modern-go` | Applies target-version modern Go guidance and active goago policy to Go changes and reviews. | [use-modern-go/README.md](use-modern-go/README.md) |
 | `codex-delegation` | Runs computer use and browser use on Codex from Claude Code or Antigravity. | [codex-delegation/README.md](codex-delegation/README.md) |
+| `council` | Collects independent reviews and checks findings against the evidence. | [council/UPSTREAM.md](council/UPSTREAM.md) |
 | `autoreview` | Runs an isolated second-model code review at a pre-PR gate or a configured checkpoint. | [autoreview/README.md](autoreview/README.md) |
 | `pr` | Runs the local gate before a pull request in a repository with no remote pull-request CI. | [pr/README.md](pr/README.md) |
 | `plans` | Keeps a durable plan that owns one outcome, with a status ledger, verifiable task criteria, and autonomous execution. | [plans/README.md](plans/README.md) |
-| `testing` | Makes each test prove behavior at a public interface in the repository suite, with one owning test per behavior. | [testing/README.md](testing/README.md) |
+| `testing` | Proves behavior before a fix and keeps cases that catch meaningful regressions. | [testing/README.md](testing/README.md) |
 | `technical-writing` | Applies controlled, lintable writing rules to developer-facing prose. | [technical-writing/README.md](technical-writing/README.md) |
 | `starport` | Operates a self-hosted Starport LLM inference gateway: install, start, catalog questions, and diagnosis. | [starport/README.md](starport/README.md) |
 | `skill-management` | Explains the shared global skill setup and the commands that add, update, and remove a skill. | [skill-management/README.md](skill-management/README.md) |
@@ -26,6 +27,7 @@ npx skills add agentstation/skills --skill goago -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill use-modern-go -g \
   -a codex -a claude-code -y
 npx skills add agentstation/skills --skill codex-delegation -g -a codex -a claude-code -y
+npx skills add agentstation/skills --skill council -g -a codex -a claude-code -a antigravity -y
 npx skills add agentstation/skills --skill autoreview -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill plans -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill pr -g -a codex -a claude-code -y

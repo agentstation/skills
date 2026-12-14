@@ -24,7 +24,7 @@ Before you push a branch or open a PR, verify and commit the change. Then run:
 ```
 
 - The gate reviews the full branch diff. Pass `--base <ref>` to set the base.
-- A dirty worktree fails the gate.
+- A dirty worktree fails the gate in every mode.
 - A branch without code changes skips with no model call. Documentation,
   config, metadata, generated files, and lock files are not code.
 - If you accept a finding, fix it, verify it, and commit it. Then run the gate
@@ -39,7 +39,9 @@ At that plan boundary, run the matching gate:
 "$AUTOREVIEW" --gate phase --mode auto
 ```
 
-A gate that does not match the cadence skips. Read [`CONFIG.md`](CONFIG.md)
+A gate that does not match the cadence skips. With `--mode local --base <ref>`,
+the checkpoint includes committed changes since the base, staged changes,
+unstaged changes, and untracked files. Read [`CONFIG.md`](CONFIG.md)
 before you change a config file.
 
 ## Manual review
@@ -55,11 +57,15 @@ A manual request runs at all cadences:
 ## Reviewer
 
 The [reviewer table](scripts/wrapper/reviewer.py) selects the default
-reviewer for the host. Use `--dry-run` to check the selection and scope
-without a model call. Keep the host's model restrictions in effect.
+reviewer for the host. Use `--dry-run` to check the local defaults and scope
+without a model call. The upstream section of `--help`
+lists the upstream defaults. The wrapper rejects Sol 6.2 as a primary or fallback model.
 
 A Codex reviewer uses the standard service tier. Pass `--codex-speed` to select
-a different tier.
+a different tier. GPT-6.3 Astra uses the standard tier for Ultrafast or Flex
+requests. Use `--codex-no-fallback` to keep the selected model and authentication
+route. Check `codex login status` if authentication fails. File credentials
+require symbolic link support so Codex can save refreshed credentials.
 
 Use `--engine`, `--model`, or `--thinking` for an authorized override.
 For a high-risk change, check the review policy before requesting a second
@@ -90,6 +96,17 @@ The helper splits a large diff into passes and has no default pass limit. Pass
 `--max-review-passes N` to stop before a model call when the plan needs more
 than N passes. Prefer a smaller change when the diff is too large.
 
+Prompt limits apply to each pass. The helper holds the inputs and prepared
+passes in memory.
+
+## Compressed SQL
+
+In branch mode, the helper decodes added or modified regular `.sql.gz`
+files from committed Git blobs. It reviews the text diff without running SQL.
+The pre-PR gate counts these files as code. Local mode, commit mode, and
+explicit review batches do not support compressed SQL changes.
+See the [size and format limits](https://github.com/openclaw/agent-skills/blob/0944ef7f928923627813da3dab03e7102a59f81c/skills/autoreview/references/compressed-sql.md).
+
 ## Safety
 
 - TruffleHog scans each outgoing prompt before the model call. A credential, a
@@ -102,6 +119,9 @@ than N passes. Prefer a smaller change when the diff is too large.
   password literal, so do not put one in the reviewed range.
 - On a Codex host, the Claude reviewer needs network access and a writable
   temporary directory. A read-only Codex sandbox cannot start it.
+- If the temporary directory is inside the repository, the helper uses
+  `~/.autoreview-tmp` outside the repository. Keep this directory private.
+  On macOS, unset shared `TMPDIR`, `TMP`, or `TEMP` overrides before a Codex review.
 - The reviewer runs in an empty temporary workspace. The helper turns off
   repository instructions, plugins, hooks, and MCP servers.
 - Codex ignores the user config and gets read-only file access. Claude runs in

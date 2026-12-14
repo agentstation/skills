@@ -25,7 +25,7 @@ AgentStation rewrites the instructions and changes these parts:
   upstream skill stops to confirm each seam with the user.
 - The procedure starts with the existing tests and changes the owning test
   before it adds a test.
-- Each behavior has one owning test at one layer. `references/layers.md`
+- Each retained behavior has one owning test at one layer. `references/layers.md`
   adds the rules for duplicate layers and brittle tests.
 - `references/examples.md` adds the example with two owners, and
   `references/mocks.md` adds the section "Honest mock".
@@ -34,7 +34,9 @@ AgentStation rewrites the instructions and changes these parts:
   criterion, and each rule has one location.
 - A test lives in the repository suite, not in a plan directory, a proof
   directory, or a separate script.
-- The skill adds rules for test deletion and for the evidence report.
+- The skill distinguishes temporary proof from permanent coverage.
+  Preserve the retention criteria, deletion limits and evidence report.
+  The distinction follows [tstack full-send](https://github.com/t3dotgg/tstack/blob/1b7c50ecfdd85154180fa0282a75a7f635ea451e/skills/full-send/SKILL.md).
 - The skill does not depend on the upstream `codebase-design` and
   `code-review` skills.
 

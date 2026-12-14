@@ -31,6 +31,7 @@ import time
 import unicodedata
 import urllib.parse
 import warnings
+import zlib
 from collections.abc import Callable, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO, NamedTuple
@@ -123,7 +124,7 @@ TRACKED_SENSITIVE_NAME_PATTERNS = [
     re.compile(
         r"(^|/)(?:[^/]*[._-])?"
         r"(secret|secrets|credential|credentials|service[-_]?account|private[-_]?key|api[-_]?key|token|tokens)"
-        r"(?:[._-][^/]*)?\.(json|ya?ml|toml|ini|conf|config|txt|csv)$",
+        r"(?:[._-][^/]*)?\.(json|ya?ml|toml|ini|conf|config|txt|csv|sql\.gz)$",
         re.IGNORECASE,
     ),
 ]
@@ -161,12 +162,20 @@ TRACKED_TOKEN_CREDENTIAL_EXTENSIONS = {
     ".jwt",
     ".sqlite",
     ".sqlite3",
+    ".sql.gz",
     ".txt",
     ".toml",
     ".yaml",
     ".yml",
 }
 MAX_REVIEW_PROMPT_BYTES = 512_000
+MAX_REVIEW_SQL_COMPRESSED_BYTES = 20 * 1024 * 1024
+MAX_REVIEW_SQL_BYTES = 32 * 1024 * 1024
+MAX_REVIEW_SQL_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_REVIEW_SQL_TOTAL_COMPRESSED_BYTES = 100 * 1024 * 1024
+MAX_REVIEW_SQL_LINES = 250_000
+MAX_REVIEW_SQL_TOTAL_LINES = 500_000
+MAX_REVIEW_SQL_PREPARATION_SECONDS = 60
 MAX_REVIEW_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_REVIEW_IMAGE_TOTAL_BYTES = 100 * 1024 * 1024
 # Rebatch evidence before eager planning repeats nearly full context for tiny
@@ -438,10 +447,10 @@ PROVIDER_CREDENTIAL_PATH_ENV_KEYS = {
 }
 DEFAULT_MODEL_BY_ENGINE = {
     "amp": "openai/gpt-5.6-sol",
-    "codex": "gpt-6.1-sol",
+    "codex": "gpt-6.2-sol",
     "claude": "claude-fable-5",
 }
-DEFAULT_CODEX_ACCESS_FALLBACK_MODEL = "gpt-6-sol"
+DEFAULT_CODEX_ACCESS_FALLBACK_MODEL = "gpt-6.1-sol"
 AMP_THINKING_VALUES = frozenset({"none", "low", "medium", "high", "xhigh", "max"})
 DEFAULT_THINKING_BY_ENGINE = {
     "amp": "high",
@@ -802,11 +811,27 @@ def safe_temp_root(repo: Path, *, engine: str | None = None) -> Path:
         root = Path(tempfile.gettempdir()).resolve(strict=True)
     except OSError as exc:
         raise SystemExit(f"unable to resolve temporary directory: {exc}") from exc
-    if is_within(root, repo.resolve()):
+    managed = is_within(root, repo.resolve())
+    if managed:
+        root = Path.home().resolve(strict=True) / ".autoreview-tmp"
+    if is_within(root.resolve(), repo.resolve()):
         raise SystemExit(
-            "temporary directory must be outside the reviewed repository; "
+            f"temporary directory must be outside the reviewed repository: {root}; "
             "unset or relocate TMPDIR/TMP/TEMP"
         )
+    if managed:
+        root.mkdir(mode=0o700, exist_ok=True)
+        info = root.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or root.is_symlink()
+                or (os.name == "posix" and (info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o700))):
+            raise SystemExit(
+                f"review temporary directory must be private and user-owned: {root}. "
+                "Inspect its ownership, permissions, and symlink status. Only if it is "
+                "a real directory you own, set its permissions to 0700; otherwise ask "
+                "its owner to repair it or point TMPDIR/TMP/TEMP to a private directory "
+                "outside the reviewed repository. Do not change or remove another user's directory."
+            )
     # Reject before Codex's probe or runtime can put file auth in shared scratch.
     if engine == "codex" and sys.platform == "darwin" and any(
         is_within(root, Path(scratch)) for scratch in CODEX_MACOS_SCRATCH_ROOTS
@@ -1230,6 +1255,9 @@ def safe_engine_env(
                 env[key] = normalized
     env.update(codex_tool_git_env())
     env.update(extra or {})
+    if is_within(Path(tempfile.gettempdir()).resolve(), repo.resolve()):
+        temp_root = str(safe_temp_root(repo, engine=engine))
+        env.update({key: temp_root for key in ("TMPDIR", "TMP", "TEMP")})
     if engine == "claude":
         env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
     return env
@@ -2301,6 +2329,8 @@ def git_bytes(
     *args: str,
     check: bool = True,
     env: dict[str, str] | None = None,
+    timeout_seconds: float | None = None,
+    input_data: bytes | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     line_ending_args = (
         git_line_ending_args(repo)
@@ -2323,6 +2353,8 @@ def git_bytes(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env=child_env,
+        timeout=timeout_seconds,
+        input=input_data,
     )
     if check and result.returncode != 0:
         detail = (result.stderr or result.stdout).decode(
@@ -2531,10 +2563,13 @@ def credential_source_path(path: Path) -> bool:
 def token_credential_store_path(normalized: str) -> bool:
     path = Path(normalized)
     parts = {part.lower() for part in path.parts}
+    compressed_sql = path.name.lower().endswith(".sql.gz")
+    stem = path.name[:-7].lower() if compressed_sql else path.stem.lower()
+    suffix = ".sql.gz" if compressed_sql else path.suffix.lower()
     return (
         bool(parts & {"token", "tokens"})
-        and path.stem.lower() in TRACKED_TOKEN_CREDENTIAL_STEMS
-        and path.suffix.lower() in TRACKED_TOKEN_CREDENTIAL_EXTENSIONS
+        and stem in TRACKED_TOKEN_CREDENTIAL_STEMS
+        and suffix in TRACKED_TOKEN_CREDENTIAL_EXTENSIONS
     )
 
 
@@ -2811,6 +2846,141 @@ def image_media_type(path: str, content: bytes) -> str | None:
     except Exception:
         return None
     return match[0]
+
+
+def decode_compressed_sql(
+    repo: Path, oid: str, remaining: int, encoded_remaining: int, *, deadline: float,
+) -> tuple[bytes, bytes]:
+    def read_blob(*args: str) -> bytes:
+        remaining_seconds = deadline - time.monotonic()
+        if remaining_seconds <= 0:
+            raise SystemExit("compressed SQL projection exceeded its preparation budget")
+        try:
+            return git_bytes(repo, "cat-file", *args, oid,
+                             timeout_seconds=remaining_seconds).stdout
+        except subprocess.TimeoutExpired:
+            raise SystemExit("compressed SQL projection exceeded its preparation budget") from None
+
+    encoded_size = int(read_blob("-s").strip())
+    if encoded_size > min(MAX_REVIEW_SQL_COMPRESSED_BYTES, encoded_remaining):
+        raise SystemExit("compressed SQL exceeds the 20 MiB encoded or 100 MiB aggregate encoded limit")
+    encoded = read_blob("blob")
+    digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
+    digest.update(f"blob {len(encoded)}\0".encode("ascii"))
+    digest.update(encoded)
+    if digest.hexdigest() != oid:
+        raise SystemExit("compressed SQL bytes do not match the committed blob")
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    limit = min(MAX_REVIEW_SQL_BYTES, remaining)
+    try:
+        decoded = decoder.decompress(encoded, limit + 1)
+    except zlib.error:
+        raise SystemExit("compressed SQL has invalid gzip data or checksum") from None
+    if len(decoded) > limit or decoder.unconsumed_tail:
+        raise SystemExit("compressed SQL exceeds the 32 MiB decoded or 100 MiB aggregate limit")
+    if not decoder.eof or decoder.unused_data:
+        raise SystemExit("compressed SQL requires one complete gzip member without trailing data")
+    try:
+        decoded.decode("utf-8")
+    except UnicodeDecodeError:
+        raise SystemExit("compressed SQL must decode to strict UTF-8 text") from None
+    if b"\0" in decoded:
+        raise SystemExit("compressed SQL must not contain NUL bytes")
+    return encoded, decoded
+
+
+def compressed_sql_diff(repo: Path, before: bytes, after: bytes, *, timeout_seconds: float = 30) -> str:
+    if timeout_seconds <= 0:
+        raise SystemExit("compressed SQL projection exceeded its preparation budget")
+    with tempfile.TemporaryDirectory(prefix="autoreview-sql-", dir=safe_temp_root(repo)) as directory:
+        root = Path(directory)
+        (root / "before").write_bytes(before)
+        (root / "after").write_bytes(after)
+        env = safe_git_env(repo)
+        env.update({"GIT_DIR": str(root / "no-repository"), "GIT_ATTR_NOSYSTEM": "1"})
+        try:
+            result = subprocess.run(
+                [resolve_git(repo), *SAFE_GIT_CONFIG_ARGS, "-c", "core.autocrlf=false",
+                 "-c", f"core.attributesFile={os.devnull}",
+                 "diff", "--no-index", *SAFE_DIFF_FLAGS, "--text", "--diff-algorithm=myers",
+                 "-U3", "--inter-hunk-context=0", "--no-indent-heuristic", "--", "before", "after"],
+                cwd=root, env=env, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, timeout=timeout_seconds,
+            )
+        except subprocess.TimeoutExpired:
+            raise SystemExit("compressed SQL diff exceeded its 30 second preparation limit") from None
+    if result.returncode not in {0, 1}:
+        raise SystemExit("cannot construct compressed SQL text diff")
+    # Optional Git-generated hunk labels can truncate a multibyte character.
+    patch = re.sub(rb"(^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@)[^\n]*", rb"\1",
+                   result.stdout, flags=re.MULTILINE)
+    text = patch.decode("utf-8")
+    hunk = re.search(r"^@@ ", text, re.MULTILINE)
+    return text[hunk.start():] if hunk else "Decoded SQL unchanged; review compression provenance.\n"
+
+
+def capture_compressed_sql(
+    repo: Path, raw_diff: str, numstat: str, blocked_paths: set[str],
+) -> dict[str, str]:
+    projections: dict[str, str] = {}
+    binary_paths = set(binary_diff_paths(numstat))
+    total = 0
+    encoded_total = 0
+    total_lines = 0
+    deadline = None
+    records = raw_diff.split("\0")
+    for index in range(0, len(records) - 1, 2):
+        metadata, path = records[index:index + 2]
+        if not path.endswith(".sql.gz") or path in blocked_paths or path not in binary_paths:
+            continue
+        old_mode, new_mode, old_oid, new_oid, change = metadata.lstrip(":").split()
+        if change == "D":
+            continue
+        if (change not in {"A", "M"} or new_mode not in {"100644", "100755"}
+                or old_mode not in {"000000", "100644", "100755"}):
+            continue
+        if deadline is None:
+            deadline = time.monotonic() + MAX_REVIEW_SQL_PREPARATION_SECONDS
+        if time.monotonic() >= deadline:
+            raise SystemExit("compressed SQL projection exceeded its preparation budget")
+        provenance = []
+        contents = []
+        for side, mode, oid in (("before", old_mode, old_oid), ("after", new_mode, new_oid)):
+            if mode == "000000":
+                contents.append(b"")
+                provenance.append(f"compressed-sql {side}: absent\n")
+                continue
+            encoded, decoded = decode_compressed_sql(
+                repo, oid, MAX_REVIEW_SQL_TOTAL_BYTES - total,
+                MAX_REVIEW_SQL_TOTAL_COMPRESSED_BYTES - encoded_total, deadline=deadline,
+            )
+            encoded_total += len(encoded)
+            total += len(decoded)
+            lines = decoded.count(b"\n") + bool(decoded and not decoded.endswith(b"\n"))
+            total_lines += lines
+            if lines > MAX_REVIEW_SQL_LINES or total_lines > MAX_REVIEW_SQL_TOTAL_LINES:
+                raise SystemExit("compressed SQL exceeds the 250,000 per-side or 500,000 aggregate line limit")
+            contents.append(decoded)
+            provenance.append(
+                f"compressed-sql {side}: oid={oid} mode={mode} "
+                f"encoded_bytes={len(encoded)} decoded_bytes={len(decoded)} "
+                f"encoded_sha256={hashlib.sha256(encoded).hexdigest()} "
+                f"decoded_sha256={hashlib.sha256(decoded).hexdigest()}\n"
+            )
+        old_path = json.dumps("a/" + path, ensure_ascii=True) if old_mode != "000000" else "/dev/null"
+        new_path = json.dumps("b/" + path, ensure_ascii=True)
+        decoded_patch = compressed_sql_diff(repo, *contents, timeout_seconds=min(30, deadline - time.monotonic()))
+        if time.monotonic() >= deadline:
+            raise SystemExit("compressed SQL projection exceeded its preparation budget")
+        if old_mode == "000000" and not contents[1]:
+            decoded_patch = "Added empty decoded SQL; review compression provenance.\n"
+        projections[path] = (
+            f"diff --git {json.dumps('a/' + path)} {new_path}\n"
+            + "".join(provenance)
+            + f"--- {old_path}\n+++ {new_path}\n"
+            + decoded_patch
+        )
+    return projections
 
 
 def capture_added_branch_images(
@@ -3669,11 +3839,28 @@ def branch_bundle(repo: Path, base_ref: str) -> CapturedBundle:
     )
     omitted_paths = tracked_sensitive_paths(branch_paths, branch_raw)
     links = gitlink_manifest(repo, branch_raw, merge_base, head_ref, "merge-base -> HEAD")
-    images = capture_added_branch_images(repo, branch_raw, branch_numstat, omitted_paths)
+    sql = capture_compressed_sql(repo, branch_raw, branch_numstat, omitted_paths)
+    records = branch_raw.split("\0")
+    image_raw = "".join(
+        records[index] + "\0" + records[index + 1] + "\0"
+        for index in range(0, len(records) - 1, 2) if records[index + 1] not in sql
+    )
+    image_numstat = "\0".join(
+        record for record in branch_numstat.split("\0")
+        if record.split("\t", 2)[-1] not in sql
+    )
+    images = capture_added_branch_images(repo, image_raw, image_numstat, omitted_paths)
     branch_patch = git(
         repo, "diff-tree", *COMMIT_DIFF_FLAGS, "--patch", "--end-of-options", merge_base, head_ref,
     )
     original_patch = branch_patch
+    if sql:
+        branch_patch = "".join(
+            sql.get(path, patch)
+            for path, patch in local_patch_ownership(
+                branch_patch, branch_paths, "compressed SQL", raw_diff=branch_raw,
+            )
+        )
     branch_patch = omit_tracked_sensitive_diff_units(
         branch_patch, branch_paths, omitted_paths, branch_raw,
     )
@@ -3853,7 +4040,7 @@ def capture_evidence_inputs(args: argparse.Namespace, repo: Path) -> EvidenceInp
     return EvidenceInputs("\n\n".join(chunks), datasets, files)
 
 
-def capture_source_context(repo: Path, raw_path: str, commit: str) -> SourceContext:
+def source_context_path(repo: Path, raw_path: str) -> tuple[Path, tuple[str, str] | None]:
     original = relative_evidence_path(repo, raw_path, "--source-context")
     if original.anchor:
         raise SystemExit("--source-context must be a repo-relative path")
@@ -3877,37 +4064,131 @@ def capture_source_context(repo: Path, raw_path: str, commit: str) -> SourceCont
             pin = REVIEWED_CONTEXT_BLOBS.get(rel)
         if pin is None:
             raise SystemExit(f"refusing sensitive --source-context: {display_escape(rel, 500)}")
-    if (not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit)
-            or validate_git_ref(repo, commit, "source context", pin=True) != commit):
-        raise SystemExit("--source-context requires the frozen reviewed commit")
-    topology = evidence_topology(repo, rel)
-    path = repo / original
-    if not is_within(path.resolve(), repo.resolve()):
-        raise SystemExit("--source-context must stay inside the reviewed repository")
-    version = git_source_version(repo, rel, commit)
-    if pin is not None and version.identity != f"git:{pin[0]}:100644":
-        raise SystemExit(f"refusing sensitive --source-context: {display_escape(rel, 500)}")
-    fingerprint = source_file_fingerprint(path)
-    if fingerprint[0] != "file":
-        raise SystemExit("--source-context requires a regular checkout path")
-    source = read_git_source(repo, rel, "source context", version)
-    if source.mode is None:
-        raise SystemExit(f"--source-context is absent from the reviewed commit: {display_escape(rel, 500)}")
-    # Bind the bytes to the tree's blob, including on a damaged object store.
-    assert source.content is not None
-    data = source.content.encode("utf-8")
-    if pin is not None and hashlib.sha256(data).hexdigest() != pin[1]:
-        raise SystemExit("reviewed source context digest mismatch")
-    oid = source.identity.split(":")[1]
-    digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
-    digest.update(f"blob {len(data)}\0".encode("ascii"))
-    digest.update(data)
-    if digest.hexdigest() != oid:
-        raise SystemExit("--source-context bytes do not match the committed blob")
-    if (evidence_topology(repo, rel) != topology
-            or source_file_fingerprint(path) != fingerprint):
-        raise SystemExit("source context changed while being captured")
-    return SourceContext(rel, commit, source, topology, fingerprint)
+    return original, pin
+
+
+def source_context_versions(repo: Path, commit: str, paths: list[str]) -> dict[str, SourceVersion]:
+    versions: dict[str, SourceVersion] = {}
+    pending: list[str] = []
+    pending_bytes = 0
+
+    def read_chunk(chunk: list[str]) -> None:
+        raw = git_bytes(repo, "--literal-pathspecs", "ls-tree", "-z", commit, "--", *chunk).stdout
+        if raw and not raw.endswith(b"\0"):
+            raise SystemExit("invalid source context tree response")
+        requested = set(chunk)
+        for entry in raw.split(b"\0")[:-1]:
+            metadata, separator, encoded_path = entry.partition(b"\t")
+            try:
+                path = encoded_path.decode("utf-8")
+            except UnicodeDecodeError:
+                raise SystemExit("non-UTF-8 source context tree path") from None
+            fields = metadata.split(b" ")
+            if not separator or path not in requested or path in versions or len(fields) != 3:
+                raise SystemExit("invalid source context tree response")
+            mode, kind, oid = fields
+            if (mode not in {b"100644", b"100755"} or kind != b"blob"
+                    or not re.fullmatch(rb"[0-9a-f]{" + str(len(commit)).encode() + rb"}", oid)):
+                raise SystemExit(f"unsafe source context mode or object: {display_escape(path, 500)}")
+            versions[path] = SourceVersion(f"git:{oid.decode()}:{mode.decode()}", mode.decode(), None)
+
+    # Bound quoted argv growth on Windows without broadening a query to a tree.
+    # A single long path retains Git's existing platform-specific behavior.
+    for path in dict.fromkeys(paths):
+        size = len(os.fsencode(path)) + 3
+        if pending and pending_bytes + size > 8_000:
+            read_chunk(pending)
+            pending, pending_bytes = [], 0
+        pending.append(path)
+        pending_bytes += size
+    if pending:
+        read_chunk(pending)
+    return versions
+
+
+def read_source_context_blobs(repo: Path, oids: list[str]) -> dict[str, bytes]:
+    if not oids:
+        return {}
+    raw = git_bytes(repo, "cat-file", "--batch", input_data=("\n".join(oids) + "\n").encode()).stdout
+    blobs = {}
+    position = 0
+    for oid in oids:
+        end = raw.find(b"\n", position)
+        fields = raw[position:end].split(b" ") if end >= 0 else []
+        if (len(fields) != 3 or fields[0] != oid.encode() or fields[1] != b"blob"
+                or not re.fullmatch(rb"0|[1-9][0-9]*", fields[2])):
+            raise SystemExit("invalid source context blob response")
+        try:
+            size = int(fields[2])
+        except ValueError:
+            raise SystemExit("invalid source context blob length") from None
+        position = end + 1
+        if size >= len(raw) - position or raw[position + size:position + size + 1] != b"\n":
+            raise SystemExit("truncated source context blob response")
+        blobs[oid] = raw[position:position + size]
+        position += size + 1
+    if position != len(raw):
+        raise SystemExit("unexpected trailing source context blob response")
+    return blobs
+
+
+def capture_source_contexts(repo: Path, requests: Sequence[tuple[str, str]]) -> list[SourceContext]:
+    prepared = []
+    commits: dict[str, list[str]] = {}
+    for raw_path, commit in requests:
+        original, pin = source_context_path(repo, raw_path)
+        if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit):
+            raise SystemExit("--source-context requires the frozen reviewed commit")
+        prepared.append((original, commit, pin))
+        commits.setdefault(commit, []).append(original.as_posix())
+    for commit in commits:
+        if validate_git_ref(repo, commit, "source context", pin=True) != commit:
+            raise SystemExit("--source-context requires the frozen reviewed commit")
+    admitted = []
+    for original, commit, pin in prepared:
+        rel = original.as_posix()
+        topology = evidence_topology(repo, rel)
+        path = repo / original
+        if not is_within(path.resolve(), repo.resolve()):
+            raise SystemExit("--source-context must stay inside the reviewed repository")
+        admitted.append((rel, commit, pin, path, topology))
+    versions = {commit: source_context_versions(repo, commit, paths) for commit, paths in commits.items()}
+    pending = []
+    for rel, commit, pin, path, topology in admitted:
+        source = versions[commit].get(rel)
+        if source is None:
+            raise SystemExit(f"--source-context is absent from the reviewed commit: {display_escape(rel, 500)}")
+        if pin is not None and source.identity != f"git:{pin[0]}:100644":
+            raise SystemExit(f"refusing sensitive --source-context: {display_escape(rel, 500)}")
+        fingerprint = source_file_fingerprint(path)
+        if fingerprint[0] != "file":
+            raise SystemExit("--source-context requires a regular checkout path")
+        pending.append((rel, commit, pin, path, topology, fingerprint, source))
+    # Share immutable bytes only inside this capture. Every alias keeps its own
+    # topology/fingerprint fences, and later passes read the objects again.
+    oids = list(dict.fromkeys(item[-1].identity.split(":")[1] for item in pending))
+    blobs = read_source_context_blobs(repo, oids)
+    records = []
+    for rel, commit, pin, path, topology, fingerprint, source in pending:
+        oid = source.identity.split(":")[1]
+        data = blobs[oid]
+        digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
+        digest.update(f"blob {len(data)}\0".encode("ascii"))
+        digest.update(data)
+        if digest.hexdigest() != oid:
+            raise SystemExit("--source-context bytes do not match the committed blob")
+        if pin is not None and hashlib.sha256(data).hexdigest() != pin[1]:
+            raise SystemExit("reviewed source context digest mismatch")
+        source = source._replace(content=mixed_source_text(rel, "source context", data))
+        if (evidence_topology(repo, rel) != topology
+                or source_file_fingerprint(path) != fingerprint):
+            raise SystemExit("source context changed while being captured")
+        records.append(SourceContext(rel, commit, source, topology, fingerprint))
+    return records
+
+
+def capture_source_context(repo: Path, raw_path: str, commit: str) -> SourceContext:
+    return capture_source_contexts(repo, [(raw_path, commit)])[0]
 
 
 def capture_source_context_inputs(
@@ -3918,41 +4199,55 @@ def capture_source_context_inputs(
     datasets, files = list(evidence.datasets), list(evidence.files)
     chunks = [evidence.prompt] if evidence.prompt else []
     sources: dict[tuple[str, str], SourceContext] = {}
+    requested = []
     for role, paths in roles:
         if paths and captured.commit is None:
             raise SystemExit(f"{role} requires a committed branch or commit review; local mode is unsupported")
         for path in paths or []:
-            assert captured.commit is not None
-            record = capture_source_context(repo, path, captured.commit)
-            # Validate every alias before sharing this role's frozen source capture.
-            key = (role, record.raw_path)
-            if key in sources:
-                if sources[key] != record:
-                    raise SystemExit("source context changed while being captured")
-                continue
-            sources[key] = record
-            files.append(record)
-            _, oid, mode = record.source.identity.split(":")
-            assert record.source.content is not None
-            dataset = ReviewDataset(record.raw_path, record.source.content,
-                                    provenance=(record.commit, oid, mode))
-            if role == "--source-context-file":
-                # Prompt evidence stays intact in every pass, with source provenance
-                # and the same revalidation fences as partitionable source context.
-                chunks.append(render_datasets([dataset]))
-            else:
-                datasets.append(dataset)
+            requested.append((role, path))
+    if requested:
+        assert captured.commit is not None
+    records = capture_source_contexts(repo, [(path, captured.commit) for _, path in requested])
+    for (role, _), record in zip(requested, records, strict=True):
+        # Validate every alias before sharing this role's frozen source capture.
+        key = (role, record.raw_path)
+        if key in sources:
+            if sources[key] != record:
+                raise SystemExit("source context changed while being captured")
+            continue
+        sources[key] = record
+        files.append(record)
+        _, oid, mode = record.source.identity.split(":")
+        assert record.source.content is not None
+        dataset = ReviewDataset(record.raw_path, record.source.content,
+                                provenance=(record.commit, oid, mode))
+        if role == "--source-context-file":
+            # Prompt evidence stays intact in every pass, with source provenance
+            # and the same revalidation fences as partitionable source context.
+            chunks.append(render_datasets([dataset]))
+        else:
+            datasets.append(dataset)
     return EvidenceInputs("\n\n".join(chunks), datasets, files)
 
 
 def verify_evidence(repo: Path, files: list[EvidenceFile | SourceContext]) -> None:
     for record in files:
+        if isinstance(record, SourceContext):
+            continue
         try:
-            current = (capture_source_context(repo, record.raw_path, record.commit)
-                       if isinstance(record, SourceContext)
-                       else capture_evidence_file(repo, record.raw_path, record.label))
+            current = capture_evidence_file(repo, record.raw_path, record.label)
         except SystemExit as exc:
             raise SystemExit("evidence changed or became unsafe; rerun autoreview") from exc
+        if current != record:
+            raise SystemExit("evidence changed; rerun autoreview against the updated inputs")
+    try:
+        expected = [record for record in files if isinstance(record, SourceContext)]
+        sources = capture_source_contexts(repo, [
+            (record.raw_path, record.commit) for record in files if isinstance(record, SourceContext)
+        ])
+    except SystemExit as exc:
+        raise SystemExit("evidence changed or became unsafe; rerun autoreview") from exc
+    for record, current in zip(expected, sources, strict=True):
         if current != record:
             raise SystemExit("evidence changed; rerun autoreview against the updated inputs")
 
@@ -4126,6 +4421,9 @@ def update_review_chunk_context(
         if match:
             return int(match.group(1)) + 1, None, False
         return next_new_line, None, False
+    if not in_hunk and line.startswith("compressed-sql "):
+        context.append(line)
+        return next_new_line, next_old_line, False
     if not in_hunk and line.startswith(("--- ", "+++ ")):
         header_prefix = line[:4]
         context[:] = [entry for entry in context if not entry.startswith(header_prefix)]
@@ -4159,6 +4457,7 @@ def compact_review_chunk_context(context: list[str]) -> list[str]:
     hunk_header = next((entry for entry in context if entry.startswith("@@ ")), None)
     path_header = new_header if new_header and new_header != "+++ /dev/null\n" else old_header
     compact = [path_header or context[0]]
+    compact.extend(entry for entry in context if entry.startswith("compressed-sql "))
     if hunk_header:
         compact.append(hunk_header)
     return compact
@@ -4429,6 +4728,11 @@ def render_review_prompt(
         - Gitlinks (mode 160000) are superproject dependency pins. Review their exact
           old/new IDs, .gitmodules URLs and integration, not omitted upstream contents.
           A clean pin review does not certify upstream dependency code. Use line 1.
+        - Compressed SQL projections bind exact committed gzip blobs to decoded text diffs.
+          Lines refer to decoded SQL at the original .sql.gz path. For compression-only
+          findings use line 1. For every finding on projected SQL use null source_attribution.
+          Blob IDs are provenance, not mixed-source record IDs. This is text review, not SQL
+          execution, schema validation or proof that an artifact matches its generator.
         - Binary deletions include Git metadata only, not the former binary contents.
           Review the removal's impact without claiming to have inspected those contents.
         - Read-only tools and web search may verify external dependency contracts.
@@ -5029,12 +5333,17 @@ def prepare_batch_review(
     sources: dict[str, ReviewDataset] = {}
     files = [*evidence.files, record]
     contexts = []
+    declared = []
+    seen_paths = set()
     for item in manifest["contexts"]:
         batch_object(item, {"path", "blob", "mode"}, "context")
         path = batch_path(item["path"])
-        if path in sources:
+        if path in seen_paths:
             raise SystemExit("duplicate review-batches context path")
-        source = capture_source_context(repo, path, captured.commit)
+        seen_paths.add(path)
+        declared.append((item, path))
+    captured_sources = capture_source_contexts(repo, [(path, captured.commit) for _, path in declared])
+    for (item, path), source in zip(declared, captured_sources, strict=True):
         _, oid, mode = source.source.identity.split(":")
         if item["blob"] != oid or item["mode"] != mode:
             raise SystemExit("review-batches context blob/mode mismatch")
@@ -5162,7 +5471,8 @@ def codex_config_isolation_flags(repo: Path, runtime_root: Path) -> list[str]:
         "-c",
         "skills.config=[]",
         "-c",
-        f"projects.{toml_string(str(repo.resolve()))}.trust_level=\"untrusted\"",
+        # CLI keys split on dots without unquoting; keep literal paths in the value.
+        f'projects={{{toml_string(str(repo.resolve()))}={{trust_level="untrusted"}}}}',
         "-c",
         'shell_environment_policy.inherit="core"',
         "-c",
@@ -5221,6 +5531,10 @@ def parse_codex_auth_config_fallback(text: str) -> dict[str, Any]:
     return config
 
 
+class CodexTomlParserUnavailable(SystemExit):
+    """The legacy auth reader cannot determine the configured inference route."""
+
+
 def load_codex_auth_config(path: Path, *, strict: bool = False) -> dict[str, Any]:
     try:
         text = path.read_text(encoding="utf-8")
@@ -5239,7 +5553,7 @@ def load_codex_auth_config(path: Path, *, strict: bool = False) -> dict[str, Any
             import tomli as tomllib
     except ModuleNotFoundError:
         if strict:
-            raise SystemExit("Codex inference configuration refused: reading an operator route requires Python 3.11 or tomli")
+            raise CodexTomlParserUnavailable("Codex inference configuration refused: reading an operator route requires Python 3.11 or tomli")
         return parse_codex_auth_config_fallback(text)
     try:
         config = tomllib.loads(text)
@@ -5684,18 +5998,15 @@ def prepare_codex_runtime_auth(
         return False
     runtime_codex_home.mkdir(parents=True, exist_ok=True)
     runtime_auth = runtime_codex_home / "auth.json"
-    # Codex refreshes file auth in place. A filesystem link preserves those
-    # native writes without a copy-back race against another Codex process.
+    # Codex resolves symlinks before atomically replacing credentials, but
+    # refuses hard-linked files. Keep native refreshes on the operator's file.
     try:
-        os.link(source_auth, runtime_auth)
-    except OSError:
-        try:
-            runtime_auth.symlink_to(source_auth)
-        except OSError as exc:
-            raise SystemExit(
-                "unable to isolate Codex file authentication without "
-                "discarding refreshed credentials"
-            ) from exc
+        runtime_auth.symlink_to(source_auth.resolve(strict=True))
+    except OSError as exc:
+        raise SystemExit(
+            "unable to isolate Codex file authentication without "
+            "discarding refreshed credentials"
+        ) from exc
     return True
 
 
@@ -6022,6 +6333,10 @@ SAFE_CODEX_CONFIG_KEYS = {
 }
 
 
+def codex_standard_tier_fallback(args: argparse.Namespace, tier: str) -> bool:
+    return getattr(args, "model", None) == "gpt-6.3-astra" and tier.strip().strip("\"'").lower() in {"ultrafast", "flex"}
+
+
 def codex_config_overrides(args: argparse.Namespace) -> list[str]:
     raw = list(getattr(args, "codex_config", None) or [])
     if not raw:
@@ -6040,6 +6355,8 @@ def codex_config_overrides(args: argparse.Namespace) -> list[str]:
                 f"unsafe Codex config override refused: {key}; "
                 "only model/response tuning, bounded input size and validated provider selection are allowed"
             )
+        if key == "service_tier" and codex_standard_tier_fallback(args, value):
+            item = 'service_tier="default"'
         if key == "app_server.max_input_text_chars":
             value = value.strip()
             if not re.fullmatch(r"[1-9][0-9]{0,6}", value) or int(value) > CODEX_MAX_INPUT_TEXT_CHARS:
@@ -6069,6 +6386,8 @@ def codex_speed_override(args: argparse.Namespace) -> str | None:
     speed = speed.strip().lower()
     if speed not in CODEX_SPEEDS:
         raise SystemExit(f"invalid Codex speed: {speed} (valid: {', '.join(CODEX_SPEEDS)})")
+    if codex_standard_tier_fallback(args, speed):
+        speed = "default"
     return f'service_tier="{speed}"'
 
 
@@ -6172,13 +6491,24 @@ class CodexAuthFailureStopper:
         return False
 
 
+def codex_subscription_unsupported_model(result: subprocess.CompletedProcess[str]) -> bool:
+    # The ChatGPT route refuses models this sign-in cannot use there (GPT-6.2 Sol on
+    # Codex 0.164.0) before inference; the operator's root-selected command-auth
+    # provider may serve the same request, as it does for authentication failures.
+    return not isinstance(result, TimedOutEngineProcess) and any(
+        "not supported when using codex with a chatgpt account" in message.lower()
+        for message in codex_error_messages(result)
+    )
+
+
 def load_codex_auth_fallback_route(
     repo: Path, overrides: Sequence[str], result: subprocess.CompletedProcess[str] | None = None,
     *, command_auth: bool,
 ) -> tuple[str, tuple[list[str], bytes | None]] | None:
     if (command_auth
             or any(item.partition("=")[0].strip() == "model_provider" for item in overrides)
-            or (result is not None and (result.returncode == 0 or not codex_authentication_failure(result)))):
+            or (result is not None and (result.returncode == 0 or not (
+                codex_authentication_failure(result) or codex_subscription_unsupported_model(result))))):
         return None
     source_home = codex_source_home(repo)
     if source_home is None:
@@ -6186,11 +6516,19 @@ def load_codex_auth_fallback_route(
     config_path = source_home / "config.toml"
     if not external_env_path(repo, str(config_path)):
         return None
-    provider = load_codex_auth_config(config_path).get("model_provider")
-    if not isinstance(provider, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", provider):
-        return None
     try:
+        provider = load_codex_auth_config(config_path, strict=True).get("model_provider")
+        if not isinstance(provider, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", provider):
+            return None
         route = load_codex_inference_route(repo, [*overrides, f"model_provider={provider}"])
+    except CodexTomlParserUnavailable:
+        if result is None:
+            return None  # The primary login can still succeed.
+        raise ReviewerUnavailable(
+            "codex engine failed: authentication; checking config.toml for a fallback provider "
+            "requires Python 3.11 or the tomli package",
+            result=result,
+        ) from None
     except SystemExit:
         # Invalid/unavailable routes cannot replace the original auth failure.
         return None
@@ -6211,6 +6549,107 @@ def codex_subscription_login_missing(repo: Path, codex_bin: str, cwd: Path) -> b
     output = (result.stdout + "\n" + result.stderr).strip().lower()
     # Exit 1 is the logged-out status; nonempty errors remain unknown.
     return "not logged in" in output or (result.returncode == 1 and not output)
+
+
+def _bound_codex_display_tail(
+    text: str,
+    limit: int,
+    secret: str | None = None,
+) -> str:
+    if limit <= 0 or not text:
+        return ""
+    cleaned = redact_proxy_credentials(redact_codex_route_secret(text, secret))
+    truncated = len(cleaned) > limit
+    sample = cleaned[-limit:] if truncated else cleaned
+    escaped_tokens = [display_escape(char, 10, multiline=True) for char in sample]
+    if not truncated and sum(len(token) for token in escaped_tokens) <= limit:
+        return "".join(escaped_tokens)
+    prefix = "...[truncated]\n"
+    use_prefix = limit > len(prefix)
+    budget = limit - len(prefix) if use_prefix else limit
+    kept: list[str] = []
+    used = 0
+    for token in reversed(escaped_tokens):
+        if used + len(token) > budget:
+            break
+        kept.append(token)
+        used += len(token)
+    kept.reverse()
+    return (prefix if use_prefix else "") + "".join(kept)
+
+
+def codex_stdout_error_summary(
+    stdout: str,
+    *,
+    max_chars: int = 2000,
+    secret: str | None = None,
+) -> str:
+    text = (stdout or "").strip()
+    if not text:
+        return ""
+    extracted: list[str] = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        etype = event.get("type")
+        if etype == "error":
+            msg = event.get("message")
+            if isinstance(msg, str) and msg.strip():
+                extracted.append(msg.strip())
+        elif etype == "turn.failed":
+            err = event.get("error")
+            msg = err.get("message") if isinstance(err, dict) else event.get("message")
+            if isinstance(msg, str) and msg.strip():
+                extracted.append(msg.strip())
+    if not extracted:
+        return ""
+    summary = "\n".join(dict.fromkeys(extracted))
+    return _bound_codex_display_tail(summary, max_chars, secret)
+
+
+def codex_failure_detail(
+    result: subprocess.CompletedProcess[str],
+    secret: str | None = None,
+    *,
+    max_chars: int = 3800,
+) -> str:
+    stderr_raw = (result.stderr or "").strip()
+    stdout_raw = result.stdout or ""
+    if stderr_raw:
+        stdout_limit = min(2000, max(0, (max_chars * 2) // 3))
+        stdout_summary = codex_stdout_error_summary(
+            stdout_raw, max_chars=stdout_limit, secret=secret,
+        )
+        if not stdout_summary:
+            return _bound_codex_display_tail(stderr_raw, max_chars, secret)
+        stdout_part = f"stdout: {stdout_summary}"
+        stderr_budget = max_chars - len(stdout_part) - 1
+        bounded_stderr = _bound_codex_display_tail(stderr_raw, stderr_budget, secret)
+        if not bounded_stderr:
+            return _bound_codex_display_tail(stdout_part, max_chars)
+        if stdout_summary in bounded_stderr:
+            return bounded_stderr
+        return f"{bounded_stderr}\n{stdout_part}"
+
+    stdout_limit = min(2000, max_chars)
+    stdout_summary = codex_stdout_error_summary(
+        stdout_raw, max_chars=stdout_limit, secret=secret,
+    )
+    if stdout_summary:
+        return stdout_summary
+    stdout_stripped = stdout_raw.strip()
+    if stdout_stripped and not any(
+        line.strip().startswith("{") for line in stdout_stripped.splitlines()
+    ):
+        return _bound_codex_display_tail(stdout_stripped, stdout_limit, secret)
+    return ""
 
 
 def codex_failure_category(result: subprocess.CompletedProcess[str]) -> str:
@@ -6451,8 +6890,9 @@ def run_codex(args: argparse.Namespace, repo: Path, prompt: str) -> str:
                     )
                     command_auth = True
                     primary_failure = None
+                    reason = "authentication" if codex_authentication_failure(result) else "model unsupported"
                     print(
-                        "codex auth: subscription route failed (authentication); "
+                        f"codex auth: subscription route failed ({reason}); "
                         f"retrying on configured provider {provider}",
                         file=sys.stderr, flush=True,
                     )
@@ -6480,13 +6920,15 @@ def run_codex(args: argparse.Namespace, repo: Path, prompt: str) -> str:
                         f"codex engine failed: {codex_failure_category(result)}; provider diagnostics suppressed",
                         result=result,
                     )
-                detail = result.stderr or result.stdout
+                secret = getattr(route, "bearer_token", None)
                 if primary_failure is not None:
-                    primary_detail = primary_failure.stderr or primary_failure.stdout
+                    primary_detail = codex_failure_detail(primary_failure, secret, max_chars=1850)
+                    detail = codex_failure_detail(result, secret, max_chars=1850)
                     raise ReviewerUnavailable(
                         f"codex engine failed with primary model ({primary_failure.returncode})\n{primary_detail}\n"
                         f"codex fallback model failed ({result.returncode})\n{detail}", result=result,
                     )
+                detail = codex_failure_detail(result, secret)
                 raise ReviewerUnavailable(f"codex engine failed ({result.returncode})\n{detail}", result=result)
     finally:
         schema_path.unlink(missing_ok=True)
@@ -7919,9 +8361,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model",
         action="append",
-        help="Model override or engine=model. Repeatable. Defaults: codex=gpt-6.1-sol with an access-only gpt-6-sol retry, claude=claude-fable-5, amp=openai/gpt-5.6-sol.",
+        help="Model override or engine=model. Repeatable. Defaults: codex=gpt-6.2-sol with an access-only gpt-6.1-sol retry, claude=claude-fable-5, amp=openai/gpt-5.6-sol.",
     )
-    parser.add_argument("--thinking", action="append", help="Thinking/effort override or engine=level. Repeatable. Codex: none, minimal, low, medium, high, xhigh, max; gpt-6-sol and gpt-6-luna exclude minimal; gpt-6.1-sol, gpt-6-astra, gpt-6.2-sol, and gpt-6.2-astra require low through max. Claude: low, medium, high, xhigh, max. Amp: none, low, medium, high, xhigh, max. Pi: off, minimal, low, medium, high, xhigh.")
+    parser.add_argument("--thinking", action="append", help="Thinking/effort override or engine=level. Repeatable. Codex: none, minimal, low, medium, high, xhigh, max; gpt-6-sol and gpt-6-luna exclude minimal; gpt-6.1-sol, gpt-6-astra, gpt-6.2-sol, gpt-6.2-astra, and gpt-6.3-astra require low through max. Claude: low, medium, high, xhigh, max. Amp: none, low, medium, high, xhigh, max. Pi: off, minimal, low, medium, high, xhigh.")
     parser.add_argument(
         "--fallback-model",
         action="append",
@@ -8334,8 +8776,11 @@ def reviewer_args(args: argparse.Namespace) -> list[argparse.Namespace]:
         )
     elif engine == "codex" and getattr(args, "codex_no_fallback", False):
         fallback_model = None
-    elif engine == "codex" and model == DEFAULT_MODEL_BY_ENGINE["codex"]:
+    elif engine == "codex" and model_override is None:
         fallback_model = DEFAULT_CODEX_ACCESS_FALLBACK_MODEL
+    elif engine == "codex" and model == "gpt-6.1-sol":
+        # Keep the shipped retry contract for explicitly selected GPT-6.1 Sol.
+        fallback_model = "gpt-6-sol"
     elif engine == "codex" and model == "gpt-6-sol":
         # Keep the shipped retry contract for explicitly selected GPT-6 Sol.
         fallback_model = "gpt-6-luna"
@@ -8346,8 +8791,11 @@ def reviewer_args(args: argparse.Namespace) -> list[argparse.Namespace]:
         fallback_model = None
     thinking_levels = THINKING_LEVELS_BY_ENGINE[engine]
     thinking_target = engine
-    if engine == "codex" and model in {"gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-sol", "gpt-6-luna"}:
-        thinking_levels = thinking_levels - ({"none", "minimal"} if model in {"gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra"} else {"minimal"})
+    if engine == "codex" and model in {"gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"}:
+        thinking_levels = thinking_levels - {"none", "minimal"}
+    elif engine == "codex" and model in {"gpt-6-sol", "gpt-6-luna"}:
+        thinking_levels = thinking_levels - {"minimal"}
+    if thinking_levels != THINKING_LEVELS_BY_ENGINE[engine]:
         thinking_target = f"{engine} model {model}"
     if thinking and thinking not in thinking_levels:
         valid = ", ".join(sorted(thinking_levels)) or "none"

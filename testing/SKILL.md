@@ -11,19 +11,37 @@ metadata:
 # Testing
 
 A test is proof when it goes **red** for a reason that a caller can see.
-Each behavior has one **owner**: one test, at one **seam**, in the
-repository suite. A test or a check script in a plan, proof, or temporary
-directory is not proof, because no repository check runs it.
+Run the test in the repository suite, even when you will remove it.
+Keep tests and check scripts out of plan and proof directories.
 
 ## Steps
 
-Find the public interface that callers use and the suite test that owns
-the behavior. Run the relevant tests. If no test owns the behavior, add
-one case at that interface. State what the test proves and what it omits.
+Find the public interface and run the relevant tests. Use an existing case
+if it exposes the defect. Otherwise extend the closest case or write a
+small reproduction in the suite.
 
-For each behavior, see the test [fail for the intended reason](#red).
-Make the smallest change that passes it. Run the repository checks that
-cover the change and [report the results](#report).
+See the test [fail for the intended reason](#red) before changing the code.
+Make the smallest change that passes it. Decide [what to keep](#retention),
+run the relevant checks on the final change and [report the results](#report).
+
+## Retention
+
+Follow explicit repository requirements. For each proposed permanent case,
+ask three questions.
+
+1. What realistic regression would a caller notice? Consider both likelihood
+   and harm. A rare loss of data can justify a test.
+2. Why would existing tests, types and static checks miss it?
+3. Does that protection justify the setup, runtime and future maintenance?
+
+Keep the smallest stable case that meets this standard. Prefer a row in an
+existing table over a new fixture. A coverage target or a review score
+alone does not justify a test.
+
+For example, keep a case for a retry that charges a customer twice.
+For a one-time copy correction, record the failing and passing results
+and remove the temporary check. Remove only the reproduction you added.
+Preserve existing coverage.
 
 ## Seam
 
@@ -60,7 +78,7 @@ A mock belongs at a system boundary only. Before you add a mock, read
 |---|---|
 | New or changed behavior | The test fails on its assertion before the change. |
 | Defect | A regression test fails where a caller sees the defect, before the fix. |
-| Existing behavior with no owner | The new test failed on a temporary break, and the code is restored. |
+| Adding valuable coverage for existing behavior | The new test failed on a temporary break, and the code is restored. |
 | Refactor | No test changes, and the owners are green before the step. |
 | No seam | No test exists, and the report gives the reason. |
 
@@ -74,12 +92,12 @@ the change is not red. Correct that test until it fails on its assertion.
   connect.
 - A new test uses the fixtures and helpers of a sound test only. Repair a
   brittle test before you build on it.
-- The change adds the smallest set of tests that go red without it.
+- Give each retained behavior one owning test.
 
 When two tests assert the same behavior, read [`references/layers.md`](references/layers.md).
 Read it also when a test goes red without a behavior change.
 
-Delete a test for one of three reasons:
+Delete an existing test for one of three reasons:
 
 - A different test owns the behavior at a better seam.
 - The test asserts an implementation detail.
@@ -95,6 +113,7 @@ value changes only when the requirement changes.
   for each deletion.
 - The red result: the command and the line that shows the failure.
 - The green result: the command and the exact counts.
-- Each behavior with no test, and the reason.
+- For temporary proof, give the result and why no permanent case was necessary.
+- For behavior you could not test, explain why and give direct evidence.
 - Each probe command and its result. A probe is one command for evidence
   that a test cannot give, such as a timing. It is not a script file.

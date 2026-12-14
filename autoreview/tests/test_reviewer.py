@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from wrapper.reviewer import codex_speed_default, reviewer_arguments
+from conftest import run_entry
+from wrapper.reviewer import reviewer_arguments
 
-CODEX = ["--engine", "codex", "--model", "codex=gpt-6.1-sol", "--thinking", "codex=high"]
+CODEX = ["--engine", "codex", "--model", "codex=gpt-6.3-astra", "--thinking", "codex=high"]
 CLAUDE = ["--engine", "claude", "--model", "claude=claude-opus-5-5", "--thinking", "claude=high"]
 
 
@@ -36,7 +37,7 @@ def test_explicit_engine_keeps_table_defaults(upstream, clean_env):
 
 def test_explicit_model_and_thinking_win(upstream, clean_env):
     assert select(upstream, clean_env, models=["gpt-6-sol"])[0] == ["--engine", "codex", "--thinking", "codex=high"]
-    assert select(upstream, clean_env, efforts=["xhigh"])[0] == ["--engine", "codex", "--model", "codex=gpt-6.1-sol"]
+    assert select(upstream, clean_env, efforts=["xhigh"])[0] == ["--engine", "codex", "--model", "codex=gpt-6.3-astra"]
     assert select(upstream, clean_env, models=["codex=gpt-6-sol"], efforts=["codex=low"])[0] == ["--engine", "codex"]
 
 
@@ -62,19 +63,30 @@ def test_removed_engine_fails(upstream, clean_env, engine):
         select(upstream, clean_env, engine=engine)
 
 
-def test_codex_speed_defaults_to_standard_tier():
-    assert codex_speed_default({}, ["--mode", "branch"]) == "default"
+def test_codex_speed_defaults_to_standard_tier(repo, clean_env):
+    (repo / "app.py").write_text("print(42)\n")
+    result = run_entry(repo, clean_env, "--engine", "codex", "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert 'codex_speed: service_tier="default"' in result.stdout
 
 
 @pytest.mark.parametrize(
-    ("env", "arguments"),
+    ("env", "arguments", "speed"),
     [
-        ({"AUTOREVIEW_CODEX_SPEED": "fast"}, []),
-        ({"AUTOREVIEW_CODEX_CONFIG": 'service_tier="flex"'}, []),
-        ({}, ["--codex-speed", "ultrafast"]),
-        ({}, ["--codex-speed=fast"]),
-        ({}, ["--codex-config", 'service_tier="fast"']),
+        ({"AUTOREVIEW_CODEX_SPEED": "fast"}, [], "fast"),
+        ({"AUTOREVIEW_CODEX_CONFIG": 'service_tier="flex"'}, [], None),
+        ({}, ["--model", "gpt-6.1-sol", "--codex-speed", "ultrafast"], "ultrafast"),
+        ({}, ["--codex-speed", "ultrafast"], "default"),
+        ({}, ["--codex-speed=fast"], "fast"),
+        ({}, ["--codex-config", 'service_tier="fast"'], None),
     ],
 )
-def test_caller_selected_codex_tier_wins(env, arguments):
-    assert codex_speed_default(env, arguments) is None
+def test_codex_tier_respects_model_support(repo, clean_env, env, arguments, speed):
+    (repo / "app.py").write_text("print(42)\n")
+    result = run_entry(repo, {**clean_env, **env}, "--engine", "codex", "--dry-run", *arguments)
+    assert result.returncode == 0, result.stderr
+    if speed is None:
+        assert "codex_config_keys: service_tier" in result.stdout
+        assert "codex_speed:" not in result.stdout
+    else:
+        assert f'codex_speed: service_tier="{speed}"' in result.stdout

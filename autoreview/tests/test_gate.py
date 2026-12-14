@@ -81,3 +81,13 @@ def test_commit_gate_classifies_commit(upstream, repo):
     automation = Automation(cadence="item")
     assert decide(upstream, repo, automation, "item", "commit", None, "HEAD").skip == NO_SUBSTANTIVE_SKIP
     assert decide(upstream, repo, automation, "item", "commit", None, "HEAD~1") == Decision(mode="commit")
+
+
+@pytest.mark.parametrize("mode", ["local", "commit"])
+def test_compressed_sql_does_not_trigger_unsupported_checkpoint(upstream, repo, mode):
+    if mode == "commit":
+        commit(repo, {"migration.sql.gz": "sample"}, "migration")
+    else:
+        (repo / "migration.sql.gz").write_text("sample")
+    decision = decide(upstream, repo, Automation(cadence="step"), "step", mode, None, "HEAD")
+    assert decision.skip == NO_SUBSTANTIVE_SKIP
