@@ -14,10 +14,9 @@ Before an audit, address outstanding PR comments, fix known issues, and run
 relevant checks. Give council the updated implementation. If the user wants
 to discard the implementation and explore new ideas, skip fixes to that code.
 
-Use the Council section of `~/.agents/model-routing.md` when available.
-Otherwise use Astra 6.3, Opus 5.5, and Gemini Neon at high effort.
-For hard reasoning or unclear goals, replace Neon with Fable 5.2.
-Keep Neon for optimization and code removal. Honor explicit member requests.
+Select the reviewers and effort from the Council section of
+`~/.agents/model-routing.md`. If that file is absent, use the
+[bundled policy](model-routing.md#council). Honor explicit member requests.
 Give each reviewer an independent brief. Include screenshots, user goals,
 and constraints for UX feedback when available.
 
@@ -68,7 +67,7 @@ Rounds: 2
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
 | Claude Opus 5.5 | 7/10 | 9/10 |
-| GPT-6.3 Astra | 8/10 | 10/10 |
+| GPT-6.1 Sol | 8/10 | 10/10 |
 | Gemini Neon | 7/10 | 9/10 |
 ```
 
