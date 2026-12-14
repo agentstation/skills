@@ -12,16 +12,7 @@ The skill prevents these defects:
 - A new test built on the helpers of a brittle test.
 - A test or a check script outside the suite, in a plan or proof directory.
 
-## Install
-
-Install the skill globally with the skills CLI:
-
-```sh
-npx skills add agentstation/skills --skill testing -g \
-  -a codex -a claude-code -y
-```
-
-The skill has no scripts and no dependencies.
+This skill has no executable scripts or dependencies. The repository README covers installation.
 
 ## Agent contract
 
@@ -32,15 +23,6 @@ counts from the relevant repository checks.
 
 The reference files hold examples of good and bad tests, the rules for
 mocks, and the procedure to repair a brittle test.
-
-## Use with the global instructions
-
-Add one rule to the persistent user instructions so that each harness loads
-the skill:
-
-```markdown
-- Use the `testing` skill when you add or change a test.
-```
 
 The `plans` skill uses this skill for the evidence of each task.
 

@@ -76,3 +76,10 @@ upstream names: `ReviewPass`, `SAFE_DIFF_FLAGS`, `choose_target`,
 3. Run `python3 -m pytest -p no:cacheprovider -q` in this directory.
 4. Run one dry run against a scratch repository.
 5. Run `./scripts/validate-skills` from the repository root.
+
+## Reviewer network access
+
+The wrapper disables web search by default. This limits the effect of instructions
+in a diff. The caller can opt in with `--web-search`. The reviewer still sends
+the scanned bundle to the selected model provider. The wrapper rejects automatic
+installation of reviewer tools. See `tests/test_cli.py` for both contracts.

@@ -62,6 +62,7 @@ local options (handled before the upstream helper):
                         equals [automation].cadence (default: manual)
   --config PATH         extra config layer; repeatable
   --no-config           ignore every config file
+  --web-search          allow the reviewer to search the web (off by default)
   --no-review-cache     accepted for old callers; has no effect
 
 upstream options:"""
@@ -77,6 +78,7 @@ def parse_layer_args(argv: list[str]) -> tuple[argparse.Namespace, list[str], ar
     layer.add_argument("--gate", choices=CADENCES, default="manual")
     layer.add_argument("--config", action="append", default=[])
     layer.add_argument("--no-config", action="store_true")
+    layer.add_argument("--web-search", action="store_true")
     layer.add_argument("--no-review-cache", action="store_true")
     for flag in REMOVED_FLAGS:
         layer.add_argument(flag, nargs="?", action=RemovedFlag)
@@ -133,6 +135,10 @@ def main(argv: list[str]) -> int:
     # The environment default applies only to a Codex reviewer and never fails another engine.
     if speed := codex_speed_default(os.environ, passthrough):
         os.environ["AUTOREVIEW_CODEX_SPEED"] = speed
+    # Reviewed diffs can contain instructions from untrusted contributors.
+    # Keep network tools out of the review unless the caller opts in.
+    if not own.web_search:
+        prefix.append("--no-web-search")
     PromptSecretScan(upstream).install()
     sys.argv = [str(UPSTREAM_PATH), *prefix, *passthrough, *suffix]
     return upstream.sanitized_main()
