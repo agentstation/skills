@@ -58,6 +58,19 @@ metadata.
 Install `autoreview` before `pr`. Install `testing` with `plans`.
 Project adapters keep local criteria and call the shared skills.
 
+## Shared model selection
+
+The council skill includes the [model selection policy](council/model-routing.md).
+To use it across harnesses, link the installed file once. Preserve any
+existing policy before you create the link.
+
+```bash
+ln -s skills/council/model-routing.md ~/.agents/model-routing.md
+```
+
+The link follows council updates. The shared instructions can reference
+`~/.agents/model-routing.md` before a harness selects a delegate or reviewer.
+
 ## Make a skill unconditional
 
 Installation makes a skill available. It does not make the skill's use
