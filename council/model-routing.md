@@ -31,30 +31,37 @@ These choices do not authorize delegation.
 
 ## Code review
 
-Use Sol 6.1 (`gpt-6.1-sol`) high for routine review of Astra's code and
-explicit Sol loops. Resolve “latest Sol” to Sol 6.1. Keep Sol 6.2
-(`gpt-6.2-sol`) disabled for all tasks. Use Astra high to review Opus's code.
+For OpenAI code, select a reviewer from a different lab. For code
+that Astra wrote, use one reviewer at high effort according to the task.
 
-For the independent pre-PR gate, follow `autoreview`. Codex hosts use
-Opus 5.5 high. Other hosts use Astra high. For an explicit Sol review
-through that tool, pass `--engine codex --model gpt-6.1-sol --thinking high --codex-no-fallback`.
+- Use Opus 5.5 for routine correctness, tests, website design and UI behavior.
+- Use Fable 5.2 for hard reasoning, unclear requirements or feasibility.
+- Use Gemini Neon for performance, simplification and code removal.
+
+For code that Opus wrote, use Astra high. Reserve Sol 6.1 (`gpt-6.1-sol`)
+for councils that permit OpenAI reviewers and explicit Sol loops on
+non-OpenAI code. Resolve “latest Sol” to Sol 6.1. Keep Sol 6.2
+(`gpt-6.2-sol`) disabled for all tasks.
+
+For the independent pre-PR gate, follow `autoreview`. Codex hosts default
+to Opus 5.5 high. Other hosts default to Astra high. For Astra's code
+on another host, pass `--engine claude --model claude-opus-5-5 --thinking high`.
 
 ## Council
 
 Use three reviewers at high effort. Honor explicit member requests.
-Select the panel by the main question. Use the general review row when
-the author is unknown.
+Check who wrote the code before selecting the panel. The first matching
+row applies. Astra can orchestrate the council without taking a seat.
 
 | Question | Reviewers |
 |---|---|
-| General review or code from Astra | Sol 6.1, Opus 5.5, Gemini Neon |
-| Code from Opus | Astra 6.3, Opus 5.5, Gemini Neon |
-| Website design, GUI or UX feedback | Astra 6.3, Opus 5.5, Gemini Neon |
-| Optimization, simplification or code removal | Astra 6.3, Opus 5.5, Gemini Neon |
-| Hard reasoning, unclear requirements or missing design goals | Astra 6.3, Opus 5.5, Fable 5.2 |
+| Review of code that Astra or another OpenAI model wrote, including mixed changes | Opus 5.5, Fable 5.2, Gemini Neon |
+| Hard reasoning, unclear requirements or missing design goals | Sol 6.1, Opus 5.5, Fable 5.2 |
+| General review, website design, UX feedback, optimization or code removal | Sol 6.1, Opus 5.5, Gemini Neon |
 
-Give Fable only the open question. Once the goal is clear, use the panel
-for the specific task.
+Give Fable one bounded question. For a review of Astra's code, ask Fable
+to examine the hardest assumption. For design work outside council,
+use Astra and Opus as described above.
 
 ## Execution
 

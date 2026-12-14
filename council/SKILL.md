@@ -22,7 +22,7 @@ and constraints for UX feedback when available.
 
 For optimization, give Gemini Neon the workload and baseline measurements when
 available. For code removal, ask Gemini Neon to check callers and public behavior.
-Ask Astra or Opus to check any claim that behavior stays the same.
+Ask Opus to check any claim that behavior stays the same.
 
 In T3 Code, use `orchestrator_capabilities` to resolve the models, then
 `delegate_task` to start one delegate per model in parallel. Elsewhere, use
