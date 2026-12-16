@@ -63,9 +63,8 @@ row applies. Astra can orchestrate the council without taking a seat.
 | Hard reasoning, unclear requirements or missing design goals | Sol 6.1, Opus 5.5, Fable 5.2 |
 | General review, website design, UX feedback, optimization or code removal | Sol 6.1, Opus 5.5, Gemini Neon |
 
-Give Fable one bounded question. For a review of Astra's code, ask Fable
-to examine the hardest assumption. For design work outside council,
-use Astra and Opus as described above.
+Follow the `council` skill for the review procedure.
+Specialist task assignments apply outside council.
 
 ## Execution
 

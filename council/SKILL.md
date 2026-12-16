@@ -15,37 +15,48 @@ Before an audit, verify reported defects against the code. Fix only confirmed
 defects within the authorized scope. If the user wants to discard the
 implementation and explore new ideas, skip fixes to that code.
 
-Run relevant checks and give council the current implementation.
+Run the relevant checks.
 
 Select the reviewers and effort from the Council section of
 `~/.agents/model-routing.md`. If that file is absent, use the
 [bundled policy](model-routing.md#council). Honor explicit member requests.
-Give each reviewer an independent brief. Include screenshots, user goals,
-and constraints for UX feedback when available.
 
-For optimization, give Gemini Neon the workload and baseline measurements when
-available. For code removal, ask Gemini Neon to check callers and public behavior.
-Ask Opus to check any claim that behavior stays the same.
+## Independent review
+
+Prepare one complete brief for each round. Include the user's request,
+scope, constraints, context, available evidence and evaluation criteria.
+Give every member the same implementation or revision to review.
+Include the applicable repository instructions and the `testing` skill.
+
+- For UX reviews, include available screenshots and user goals.
+- For optimization, include the workload and available baseline measurements.
+- For code removal, ask all members to check callers, public behavior and
+  whether the proposed change preserves that behavior.
+
+Send the same brief to every member in parallel. Each member must review
+the full request independently. Split the scope or tailor prompts by model
+only if the user explicitly requests it.
+
+Keep reviews read-only. Ask each member for findings with evidence,
+assumptions, risks, uncertainties, alternatives, recommendations and an
+independent conclusion. For code reviews, request a score out of 10.
+
+Do not share findings with other members until all required reviews for
+the round are complete.
 
 In T3 Code, use `orchestrator_capabilities` to resolve the models, then
 `delegate_task` to start one delegate per model in parallel. Elsewhere, use
 the harness's subagent tools. If a selected member is unavailable, report it.
 Do not substitute another model.
 
-Give each delegate the request and relevant context. For review or feedback,
-keep their work read-only. Collect their responses and summarize the useful
-findings, disagreements, and recommended next steps.
+## Verification
 
-Do not wait idle. When a result arrives, check its findings against the code
-at once and decide what to fix while the other delegates run. Do not edit
-files while a delegate still reviews the same checkout. If the user marks a
-delegate as non-blocking, do not wait for it. Treat a late result as
+Check findings against the evidence as each result arrives. Do not edit
+files while a delegate still reviews the same checkout. If the user marks
+a delegate as non-blocking, do not wait for it. Treat a late result as
 feedback and do not record its score.
 
-For a code review, ask each delegate for a score out of 10.
-
-Give reviewers the applicable repository instructions and the `testing`
-skill. Check the failing and passing results, including temporary proof.
+Check the failing and passing results, including temporary proof.
 When no test can show the result, check the explanation and direct evidence.
 
 Apply the retention criteria in `testing` to proposed tests and requests
@@ -55,6 +66,21 @@ the change needs no permanent case.
 
 Flag duplicate coverage and tests that depend on implementation details.
 For a refactor, check the existing tests before and after the change.
+
+## Synthesis
+
+After all required reviews for the round are complete, report the results.
+
+1. Summarize each member's independent conclusion and any score.
+2. Identify shared findings and material findings unique to one member.
+3. Explain disagreements and assess the evidence for each position.
+4. Where possible, resolve disputed claims through inspection, tests or direct evidence.
+5. State any remaining disagreements and uncertainties.
+6. Give your recommendation as orchestrator and explain why.
+
+A majority vote or an average score cannot prove correctness.
+
+## Reporting and review rounds
 
 Count each full review pass as one round.
 A fresh review after fixes starts a new round.
@@ -78,8 +104,14 @@ If a delegate gives no score, write `no score`. Do not invent one.
 If the PR is open, edit the description. Do not post a comment for this.
 If there is no PR, put the same results in the final reply only.
 
-If you agree with their recommendations, make the changes and request a fresh
-review after. Repeat until all delegates accept the result.
+For review-only requests, stop after reporting the synthesis.
+
+When the user authorizes implementation, fix confirmed defects within scope.
+After fixes, request a fresh review of the updated implementation.
+Repeat only while material, actionable defects remain. For each recommendation
+you decline, record the reason. Stop when you resolve the defects or explain
+why you declined the remaining recommendations. Require unanimous approval
+only if the user requests it.
 
 Do not let repeated reviews result in scope creep. It is your job to fight to
 keep scope limited. Never add tests or extract helpers solely to satisfy
