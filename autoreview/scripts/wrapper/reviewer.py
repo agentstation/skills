@@ -20,7 +20,7 @@ class Reviewer(NamedTuple):
 # Do not use gpt-6.2-sol here. Its false positive rate is too high for a review.
 REVIEWER_BY_ENGINE = {
     "codex": Reviewer("gpt-6.3-astra", "high"),
-    "claude": Reviewer("claude-opus-5-5", "high"),
+    "claude": Reviewer("claude-opus-5-6", "high"),
 }
 CODEX_HOST_ENV = ("CODEX_SANDBOX", "CODEX_THREAD_ID")
 CODEX_HOST_ENGINE = "claude"

@@ -6,7 +6,7 @@ from conftest import run_entry
 from wrapper.reviewer import reviewer_arguments
 
 CODEX = ["--engine", "codex", "--model", "codex=gpt-6.3-astra", "--thinking", "codex=high"]
-CLAUDE = ["--engine", "claude", "--model", "claude=claude-opus-5-5", "--thinking", "claude=high"]
+CLAUDE = ["--engine", "claude", "--model", "claude=claude-opus-5-6", "--thinking", "claude=high"]
 
 
 def select(upstream, env, engine=None, models=(), efforts=()):
@@ -47,7 +47,7 @@ def test_keyed_value_for_other_engine_does_not_apply(upstream, clean_env):
 
 def test_environment_overrides_win(upstream, clean_env, monkeypatch):
     monkeypatch.setenv("AUTOREVIEW_ENGINE", "claude")
-    monkeypatch.setenv("AUTOREVIEW_CLAUDE_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("AUTOREVIEW_CLAUDE_MODEL", "claude-sonnet-5-6")
     prefix, note = select(upstream, {**clean_env, "AUTOREVIEW_ENGINE": "claude"})
     assert prefix == ["--thinking", "claude=high"]
     assert note == "reviewer selection: claude (AUTOREVIEW_ENGINE)"

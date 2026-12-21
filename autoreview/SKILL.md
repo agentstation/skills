@@ -56,10 +56,14 @@ A manual request runs at all cadences:
 
 ## Reviewer
 
-The [reviewer table](scripts/wrapper/reviewer.py) selects the default
-reviewer for the host. Use `--dry-run` to check the local defaults and scope
-without a model call. The upstream section of `--help`
-lists the upstream defaults. The wrapper rejects Sol 6.2 as a primary or fallback model.
+Check who wrote the code, including delegated changes. Select the reviewer
+from the Code review section of `~/.agents/model-routing.md` when available.
+The [reviewer table](scripts/wrapper/reviewer.py) detects the host only.
+Use `--dry-run` to verify the reviewer and scope before the model call.
+If the default differs, pass the override for the author.
+
+The upstream section of `--help` lists upstream defaults.
+The wrapper rejects Sol 6.2 as a primary or fallback model.
 
 A Codex reviewer uses the standard service tier. Pass `--codex-speed` to select
 a different tier. GPT-6.3 Astra uses the standard tier for Ultrafast or Flex
