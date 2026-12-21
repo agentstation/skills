@@ -9,13 +9,19 @@ complex work, synthesis and review. These choices do not authorize delegation.
 | Task | Model | Effort |
 |---|---|---|
 | Default coding work, debugging and regression tests | Opus 5.6 | Medium, high for complex work |
+| Profiling, bottleneck analysis and iterative performance fixes | Opus 5.6 | High |
+| Time estimates, task sequencing and schedules | Opus 5.6 | High |
+| Game pacing, progression and difficulty curves | Opus 5.6 | High |
+| Animation timing, choreography, trailer pacing and video editing | Opus 5.6 | High |
 | Web and slide design, layout, typography and interactions | Opus 5.6 | High |
-| 3D graphics, scenes, animation and UX checks | Astra 6.3 | High |
+| Scroll effects, transitions and visual storytelling across a page | Opus 5.6 | High |
+| 3D scenes, geometry, physics, animation implementation and rendering | Astra 6.3 | High |
+| UX checks | Astra 6.3 | High |
 | Articles and matching an author's voice | Astra 6.3 | High |
 | Technical documentation and complex explanations | Gemini Neon | High |
 | Large refactors, code cleanup and simplification | Gemini Neon | High |
 | Repair or removal of brittle or redundant tests | Gemini Neon | High |
-| Benchmarks and iterative performance optimization | Gemini Neon | High |
+| Benchmark design and independent performance analysis | Gemini Neon | High |
 | Inputs above 250K tokens | Gemini Neon | High |
 | Unclear goals, hard reasoning and feasibility | Fable 5.2 | High |
 | Existing Sonnet workflows | Sonnet 5.6 (`claude-sonnet-5-6`) | Medium, high for complex work |
@@ -23,10 +29,12 @@ complex work, synthesis and review. These choices do not authorize delegation.
 
 - Give Opus the scope and contract. For regression tests, include the failure case.
   Follow `testing` for all test changes.
+- For optimization, give Opus the workload, baseline and target.
+  Repeat the same benchmark after each change.
+- For schedules, give Opus the available time, deadlines and dependencies.
 - For technical articles, use Neon for the explanation and Astra for voice.
 - Run Neon (`gemini-4-neon`) in Antigravity. Include nested project rules and
-  relevant `CLAUDE.md` instructions. For performance work, measure the baseline
-  and repeat the benchmark after each change.
+  relevant `CLAUDE.md` instructions.
 - Ask Fable one bounded question about assumptions, options and how to test them.
   Astra makes the decision.
 - For computer use from another harness, follow `codex-delegation`.
@@ -45,8 +53,10 @@ For the pre-PR gate, follow `autoreview`. The first matching row applies.
 | Opus, Sonnet or Fable | Astra 6.3 high | `--engine codex --model gpt-6.3-astra --thinking high` |
 
 For specialist review of OpenAI code, use one reviewer at high effort.
-Use Opus for correctness, tests and UI behavior, Fable for feasibility and
-unclear requirements, or Neon for performance and simplification.
+
+- Use Opus for correctness, tests, UI behavior and performance defects.
+- Use Neon for simplification and independent checks of benchmark results.
+- Use Fable for feasibility and unclear requirements.
 
 For Sol reviews, use Sol 6.1 (`gpt-6.1-sol`) only on eligible councils
 or explicit Sol loops on non-OpenAI code. Resolve “latest Sol” to Sol 6.1.
