@@ -25,7 +25,7 @@ describe and test the helper. Read them at the imported commit:
 https://github.com/openclaw/agent-skills/tree/0944ef7f928923627813da3dab03e7102a59f81c/skills/autoreview
 
 Upstream defaults to `gpt-6.2-sol`. AgentStation selects `gpt-6.3-astra`
-for Codex reviews and `claude-opus-5-5` for Claude reviews. Both use high
+for Codex reviews and `claude-opus-5-6` for Claude reviews. Both use high
 effort. The Codex reviewer uses the standard tier. See `reviewer.py` and
 `tests/test_reviewer.py`.
 

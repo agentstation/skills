@@ -117,7 +117,7 @@ def test_codex_host_reaches_upstream_with_claude(repo, clean_env):
     result = run_entry(repo, {**clean_env, "CODEX_THREAD_ID": "test"},
                        "--mode", "branch", "--base", "main", "--dry-run")
     assert "engine: claude" in result.stdout
-    assert "model: claude-opus-5-5" in result.stdout
+    assert "model: claude-opus-5-6" in result.stdout
     assert "thinking: high" in result.stdout
 
 

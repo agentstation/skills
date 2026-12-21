@@ -1,67 +1,68 @@
 # Model selection
 
-Use GPT-6.3 Astra (`gpt-6.3-astra`) at medium effort to orchestrate work.
-Astra owns decisions, routine implementation, tests, research and native
-computer use. Use high effort for complex implementation, synthesis and review.
-These choices do not authorize delegation.
+Use GPT-6.3 Astra (`gpt-6.3-astra`) at medium effort to orchestrate work,
+research, make decisions and operate the computer. Use high effort for
+complex work, synthesis and review. These choices do not authorize delegation.
 
 ## Specialist tasks
 
-- **Writing.** Use Astra for technical and user-facing writing. This includes
-  documentation, instructions, interface text and release notes.
-- **Independent work.** Astra specifies the contract and scope. Give Opus 5.5
-  substantial, independent implementation tasks at medium effort.
-  For independent regression tests, give Opus the contract and failure case.
-  Apply the `testing` skill to decide which tests to keep.
-- **Website design.** Use Opus 5.5 high for layout, visual hierarchy,
-  typography and interaction design. Pair it with Astra high for UI and UX
-  feedback. Ask Astra to check user flows and visible states.
-- **Hard reasoning.** Use Fable 5.2 high for feasibility, unclear requirements
-  or missing design goals. Ask one bounded question about assumptions,
-  options and how to test the recommendation. Return the decision to Astra.
-- **Optimization.** Use Gemini Neon (`gemini-4-neon`) in Antigravity at high
-  effort for optimization, simplification, code removal and inputs above
-  250K tokens. For long writing tasks, let Neon extract evidence and Astra
-  write the text. Include applicable project instructions in the brief,
-  especially nested rules or guidance that appears only in `CLAUDE.md`.
-- **Budget work.** Use Sol 6.1 medium for source collection, code lookup
-  and mechanical changes with clear checks. Use high for targeted research.
-- **Computer use from another harness.** Follow `codex-delegation`. Its scripts
-  use Terra 6.1 for simple reads and Sol 6.1 for consequential or long flows.
+| Task | Model | Effort |
+|---|---|---|
+| Default coding work, debugging and regression tests | Opus 5.6 | Medium, high for complex work |
+| Web and slide design, layout, typography and interactions | Opus 5.6 | High |
+| 3D graphics, scenes, animation and UX checks | Astra 6.3 | High |
+| Articles and matching an author's voice | Astra 6.3 | High |
+| Technical documentation and complex explanations | Gemini Neon | High |
+| Large refactors, code cleanup and simplification | Gemini Neon | High |
+| Repair or removal of brittle or redundant tests | Gemini Neon | High |
+| Benchmarks and iterative performance optimization | Gemini Neon | High |
+| Inputs above 250K tokens | Gemini Neon | High |
+| Unclear goals, hard reasoning and feasibility | Fable 5.2 | High |
+| Existing Sonnet workflows | Sonnet 5.6 (`claude-sonnet-5-6`) | Medium, high for complex work |
+| Source collection, code lookup and mechanical changes | Sol 6.1 | Medium, high for targeted research |
+
+- Give Opus the scope and contract. For regression tests, include the failure case.
+  Follow `testing` for all test changes.
+- For technical articles, use Neon for the explanation and Astra for voice.
+- Run Neon (`gemini-4-neon`) in Antigravity. Include nested project rules and
+  relevant `CLAUDE.md` instructions. For performance work, measure the baseline
+  and repeat the benchmark after each change.
+- Ask Fable one bounded question about assumptions, options and how to test them.
+  Astra makes the decision.
+- For computer use from another harness, follow `codex-delegation`.
+  Its scripts use Terra 6.1 for simple reads and Sol 6.1 for consequential or long flows.
 
 ## Code review
 
-For OpenAI code, select a reviewer from a different lab. For code
-that Astra wrote, use one reviewer at high effort according to the task.
+Select the reviewer by code author, including delegated changes.
+For OpenAI code, use a reviewer from another lab.
+For the pre-PR gate, follow `autoreview`. The first matching row applies.
 
-- Use Opus 5.5 for routine correctness, tests, website design and UI behavior.
-- Use Fable 5.2 for hard reasoning, unclear requirements or feasibility.
-- Use Gemini Neon for performance, simplification and code removal.
+| Author | Reviewer | Autoreview override |
+|---|---|---|
+| Any OpenAI model, including mixed changes | Opus 5.6 high | `--engine claude --model claude-opus-5-6 --thinking high` |
+| Gemini Neon | Astra 6.3 medium | `--engine codex --model gpt-6.3-astra --thinking medium` |
+| Opus, Sonnet or Fable | Astra 6.3 high | `--engine codex --model gpt-6.3-astra --thinking high` |
 
-For code that Gemini Neon wrote, use GPT-6.3 Astra at medium effort.
-For autoreview on any host, pass
-`--engine codex --model gpt-6.3-astra --thinking medium`.
+For specialist review of OpenAI code, use one reviewer at high effort.
+Use Opus for correctness, tests and UI behavior, Fable for feasibility and
+unclear requirements, or Neon for performance and simplification.
 
-For code that Opus wrote, use Astra high. Reserve Sol 6.1 (`gpt-6.1-sol`)
-for councils that permit OpenAI reviewers and explicit Sol loops on
-non-OpenAI code. Resolve “latest Sol” to Sol 6.1. Keep Sol 6.2
-(`gpt-6.2-sol`) disabled for all tasks.
-
-For the independent pre-PR gate, follow `autoreview`. Codex hosts default
-to Opus 5.5 high. Other hosts default to Astra high. For Astra's code
-on another host, pass `--engine claude --model claude-opus-5-5 --thinking high`.
+For Sol reviews, use Sol 6.1 (`gpt-6.1-sol`) only on eligible councils
+or explicit Sol loops on non-OpenAI code. Resolve “latest Sol” to Sol 6.1.
+Keep Sol 6.2 (`gpt-6.2-sol`) disabled for all tasks.
 
 ## Council
 
 Use three reviewers at high effort. Honor explicit member requests.
-Check who wrote the code before selecting the panel. The first matching
-row applies. Astra can orchestrate the council without taking a seat.
+Check authorship first. The first matching row applies.
 
 | Question | Reviewers |
 |---|---|
-| Review of code that Astra or another OpenAI model wrote, including mixed changes | Opus 5.5, Fable 5.2, Gemini Neon |
-| Hard reasoning, unclear requirements or missing design goals | Sol 6.1, Opus 5.5, Fable 5.2 |
-| General review, website design, UX feedback, optimization or code removal | Sol 6.1, Opus 5.5, Gemini Neon |
+| Review of OpenAI code, including mixed changes | Opus 5.6, Fable 5.2, Gemini Neon |
+| Hard reasoning, unclear requirements or missing design goals | Sol 6.1, Opus 5.6, Fable 5.2 |
+| Web design, slides, UX or 3D graphics | Astra 6.3, Opus 5.6, Gemini Neon |
+| General review, optimization or code removal | Sol 6.1, Opus 5.6, Gemini Neon |
 
 Follow the `council` skill for the review procedure.
 Specialist task assignments apply outside council.

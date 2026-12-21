@@ -95,7 +95,7 @@ Rounds: 2
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
-| Claude Opus 5.5 | 7/10 | 9/10 |
+| Claude Opus 5.6 | 7/10 | 9/10 |
 | GPT-6.1 Sol | 8/10 | 10/10 |
 | Gemini Neon | 7/10 | 9/10 |
 ```
