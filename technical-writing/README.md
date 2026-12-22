@@ -1,9 +1,22 @@
-# Technical writing
+# Writing
 
-The skill applies a controlled writing system to developer-facing prose
-instead of a vague request to write clearly. A linter verifies the mechanical
-rules. A person or agent still verifies facts, meaning, terminology, and
-audience fit.
+Install one skill under its existing name, `technical-writing`.
+Choose the profile by the reader's task. Use the example and reader check
+in that profile. The links point to the complete guidance.
+
+| Profile | Reader check |
+|---|---|
+| [Conversation](references/conversation.md) | Can the reader distinguish the answer from an open question? |
+| [Business](references/business.md) | Can the recipient act on the request and assess the cost? |
+| [Technical](references/technical-artifacts.md) | Can the reader predict behavior or reproduce a result? |
+| [Article](references/articles.md) | Can the reader explain the discovery and its evidence? |
+| [Requirements](references/requirements.md) | Can independent reviewers reach the same verdict? |
+| [Procedure](references/procedures.md) | Can the operator identify success and know when to stop? |
+
+Use [visual explanations](references/visual-explanations.md) with any profile.
+For example, an engineering proposal can open with a decision, explain a
+measurement and specify the acceptance criteria. Choose the profile for each
+section. A profile does not change the linter mode.
 
 [`SKILL.md`](SKILL.md) holds the agent-facing contract. This page covers
 install, setup, and the documents that own each rule.

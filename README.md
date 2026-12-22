@@ -14,7 +14,7 @@ Reusable Agent Skills for Claude Code, Codex, and compatible hosts.
 | `pr` | Runs the local gate before a pull request in a repository with no remote pull-request CI. | [pr/README.md](pr/README.md) |
 | `plans` | Keeps a durable plan that owns one outcome, with a status ledger, verifiable task criteria, and autonomous execution. | [plans/README.md](plans/README.md) |
 | `testing` | Proves behavior before a fix and keeps cases that catch meaningful regressions. | [testing/README.md](testing/README.md) |
-| `technical-writing` | Applies controlled, lintable writing rules to developer-facing prose. | [technical-writing/README.md](technical-writing/README.md) |
+| `technical-writing` | Guides replies, business writing, articles, technical documents, requirements and procedures. | [technical-writing/README.md](technical-writing/README.md) |
 | `starport` | Operates a self-hosted Starport LLM inference gateway: install, start, catalog questions, and diagnosis. | [starport/README.md](starport/README.md) |
 | `skill-management` | Explains the shared global skill setup and the commands that add, update, and remove a skill. | [skill-management/README.md](skill-management/README.md) |
 
@@ -80,11 +80,9 @@ instructions:
 ```markdown
 ## Default writing style
 
-Use the installed `technical-writing` skill for all developer-facing prose.
-Apply `developer` mode to every response for a technical user. Use `strict`
-mode for procedures, safety text, and tightly controlled errors. Preserve
-facts, uncertainty, glossary terms, identifiers, commands, code, logs, and
-structured data.
+Use `technical-writing` for substantive drafts and edits. Choose the profile
+by what the reader needs to do. Preserve facts, uncertainty, conditions,
+identifiers and approved terms. Follow project checks for technical text.
 ```
 
 Use `~/.codex/AGENTS.md` for Codex, `~/.claude/CLAUDE.md` for Claude Code, and
