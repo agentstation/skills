@@ -82,7 +82,7 @@ and stops only at a valid stop state.
 Run from the installed skill directory:
 
 ```bash
-../technical-writing/scripts/technical-writing lint . --glossary GLOSSARY.md --format text
+../writing/scripts/technical-writing lint . --glossary GLOSSARY.md --format text
 ```
 
 Check the HTML assets from the skill directory:

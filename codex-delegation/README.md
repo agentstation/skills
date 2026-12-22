@@ -60,7 +60,7 @@ Run these commands from the repository root:
 ```bash
 python3 -m pytest -p no:cacheprovider -q codex-delegation/tests
 ./scripts/validate-skills
-"${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing" lint codex-delegation --format text
+"${AGENTS_HOME:-$HOME/.agents}/skills/writing/scripts/technical-writing" lint codex-delegation --format text
 ```
 
 The tests check reference links and the model and effort contract in the text

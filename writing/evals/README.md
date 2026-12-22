@@ -1,4 +1,4 @@
-# Technical-writing evaluations
+# Writing evaluations
 
 `evals.json` follows the Agent Skills evaluation shape. It adds categories,
 smoke markers, protected literals, and forbidden trap claims.
