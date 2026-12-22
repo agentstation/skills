@@ -5,36 +5,37 @@
 | goago | The restriction-only Go linter that rejects selected legal Go constructs. | | Approved | `goago/SKILL.md` |
 | Agent Skill | A reusable directory of agent instructions with a `SKILL.md` entry point. | | Approved | `AGENTS.md` |
 | AgentStation | The organization that maintains this skills collection. | | Approved | `README.md` |
-| ASD-STE100 | The international standard for technical documentation in Simplified Technical English. | | Approved | `technical-writing/UPSTREAM.md` |
+| ASD-STE100 | The international standard for technical documentation in Simplified Technical English. | | Approved | `writing/UPSTREAM.md` |
 | autoreview | An isolated second-model code review that runs at a configured gate. | auto review | Approved | `autoreview/SKILL.md` |
-| code-like | Describes prose content that matches the form of a source identifier, command option, or dotted name. | | Approved | `technical-writing/CONFIG.md` |
+| code-like | Describes prose content that matches the form of a source identifier, command option, or dotted name. | | Approved | `writing/CONFIG.md` |
 | coding agent | A program that runs goago through its command, JSON catalogue, and exit status. | | Approved | `goago/SKILL.md` |
 | control plane | The durable plan file that holds current state, routing, and progress for one outcome. | | Approved | `plans/references/structure.md` |
 | execution log | The append-only plan table that records dated actions with commits and evidence. | | Approved | `plans/references/structure.md` |
 | fail-before evidence | Proof that a check failed before the change that makes it pass. | | Approved | `plans/references/structure.md` |
 | findings ledger | The plan table that records discovered defects and routes each one to an owning task. | | Approved | `plans/references/structure.md` |
 | goal block | The paste-ready prompt inside a plan that starts autonomous execution. | goal prompt | Approved | `plans/references/execution.md` |
-| developer mode | The technical-writing mode for developer collaboration and documentation. | developer-mode | Approved | `technical-writing/SKILL.md` |
-| formulaic style | Stock wording or structure that adds rhetoric without adding technical meaning. | | Approved | `technical-writing/references/formulaic-style.md` |
+| developer mode | The linter mode for developer collaboration and documentation. | developer-mode | Approved | `writing/references/checks.md` |
+| formulaic style | Stock wording or structure that adds rhetoric without adding technical meaning. | | Approved | `writing/references/formulaic-style.md` |
 | finding | One reported violation of a goago rule. | | Approved | `goago/SKILL.md` |
 | Go | The Go programming language and its standard toolchain. | Golang | Approved | `use-modern-go/SKILL.md` |
-| markup-aware | Describes extraction that distinguishes visible prose from protected elements and attributes in a markup document. | | Approved | `technical-writing/CONFIG.md` |
-| mechanical conformance | A result that confirms only the deterministic writing rules. | lint compliance | Approved | `technical-writing/references/conformance.md` |
+| markup-aware | Describes extraction that distinguishes visible prose from protected elements and attributes in a markup document. | | Approved | `writing/CONFIG.md` |
+| mechanical conformance | A result that confirms only the deterministic writing rules. | lint compliance | Approved | `writing/references/conformance.md` |
 | Modern Go Guidelines CLI | The version-aware command that lists and explains modern Go forms. | | Approved | `use-modern-go/SKILL.md` |
-| multi-word noun | A noun group that contains more than one word and functions as one noun. | noun cluster | Approved | `technical-writing/references/asd-ste100.md` |
+| multi-word noun | A noun group that contains more than one word and functions as one noun. | noun cluster | Approved | `writing/references/asd-ste100.md` |
 | plans | The skill identifier for the AgentStation durable-plan system. | | Approved | `plans/SKILL.md` |
 | pr | The skill identifier for the AgentStation local pull-request gate. | | Approved | `pr/SKILL.md` |
 | pre-PR gate | The autoreview gate that runs before authors publish or update a pull request. | | Approved | `autoreview/SKILL.md` |
-| project glossary | The repository-level `GLOSSARY.md` file that defines approved technical terms. | terminology list | Approved | `technical-writing/references/glossary.md` |
+| project glossary | The repository-level `GLOSSARY.md` file that defines approved technical terms. | terminology list | Approved | `writing/references/glossary.md` |
 | proof root | The directory beside a plan that holds its proof files, its measurement data, and its decision record. | | Approved | `plans/references/structure.md` |
 | seam | A language-native boundary that owns one domain concept and its contract. | | Approved | `plans/references/architecture.md` |
 | status ledger | The plan table that holds one status row per task. | task ledger | Approved | `plans/references/structure.md` |
 | stale ignore | An `//goago:ignore` directive that suppressed no finding in the run. | | Approved | `goago/SKILL.md` |
-| protected content | Source text, code, identifiers, quotations, or approved terms that must remain exact. | | Approved | `technical-writing/references/formulaic-style.md` |
-| restricted vocabulary | A controlled list of words that require a precise common replacement in technical prose. | | Approved | `technical-writing/references/formulaic-style.md` |
-| strict mode | The technical-writing mode for procedures, runbooks, safety text, and controlled errors. | strict-mode | Approved | `technical-writing/SKILL.md` |
-| technical writing | Developer-facing prose that explains technical behavior or guides a technical task. | | Approved | `technical-writing/SKILL.md` |
-| technical-writing | The skill identifier for the AgentStation technical-writing system. | | Approved | `technical-writing/SKILL.md` |
+| protected content | Source text, code, identifiers, quotations, or approved terms that must remain exact. | | Approved | `writing/references/formulaic-style.md` |
+| restricted vocabulary | A controlled list of words that require a precise common replacement in technical prose. | | Approved | `writing/references/formulaic-style.md` |
+| strict mode | The linter mode for procedures, runbooks, safety text, and controlled errors. | strict-mode | Approved | `writing/references/checks.md` |
+| technical writing | Developer-facing prose that explains technical behavior or guides a technical task. | | Approved | `writing/SKILL.md` |
+| technical-writing | The command that checks technical prose. | | Approved | `writing/README.md` |
+| writing | The skill that selects guidance for the reader’s task. | | Approved | `writing/SKILL.md` |
 | testing | The skill identifier for the AgentStation rules for tests that prove behavior. | | Approved | `testing/SKILL.md` |
 | repository suite | The set of automated tests that the repository checks run. | | Approved | `testing/SKILL.md` |
 | codex-delegation | The skill that runs computer use and browser use on Codex from Claude Code or Antigravity. | | Approved | `codex-delegation/SKILL.md` |

@@ -44,7 +44,7 @@ Separate multiple aliases or evidence paths with a comma.
 Set the installed helper path:
 
 ```bash
-export TECHNICAL_WRITING="${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing"
+export TECHNICAL_WRITING="${AGENTS_HOME:-$HOME/.agents}/skills/writing/scripts/technical-writing"
 ```
 
 Create a glossary when none exists:

@@ -40,7 +40,7 @@ Markdown is the fallback when the repository requires it.
    seam. Route each repair through the ledger.
 6. Before delivery or a release, read
    [`references/delivery.md`](references/delivery.md) for acceptance, compatibility, and rollout evidence.
-7. Write plan prose with the technical-writing skill in developer mode.
+7. Write plan prose with the `writing` skill in developer mode.
 8. Apply [`references/context-budget.md`](references/context-budget.md) when
    creating or revising resume instructions, or when repeated history crowds current work.
 

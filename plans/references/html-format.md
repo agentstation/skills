@@ -251,4 +251,4 @@ unowned rows, and the lede of the unowned section.
 - Keep task IDs and row order stable.
 - Update diagrams when a task changes the target structure, and keep
   component names identical across the before and after views.
-- Keep the plan prose conformant with the technical-writing skill.
+- Keep the plan prose conformant with the `writing` skill.

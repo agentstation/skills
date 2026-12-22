@@ -117,7 +117,7 @@ scan = [
   "use-modern-go/**/*.md",
   "plans/**/*.md",
   "plans/**/*.html",
-  "technical-writing/**/*.md",
+  "writing/**/*.md",
   "testing/**/*.md",
 ]
 exclude = [

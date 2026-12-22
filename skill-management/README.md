@@ -84,7 +84,7 @@ Run these commands from the repository root:
 ```bash
 python3 -m pytest -p no:cacheprovider -q skill-management/tests
 ./scripts/validate-skills
-"${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing" lint skill-management --format text
+"${AGENTS_HOME:-$HOME/.agents}/skills/writing/scripts/technical-writing" lint skill-management --format text
 ```
 
 The tests use a scratch home directory. They do not read the real one, and

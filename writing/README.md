@@ -1,8 +1,8 @@
 # Writing
 
-Install one skill under its existing name, `technical-writing`.
-Choose the profile by the reader's task. Use the example and reader check
-in that profile. The links point to the complete guidance.
+Open the guide for the reader's task. For example, a decision email needs
+only the business guide. A developer documenting an endpoint can go directly
+to [API documentation](references/api.md).
 
 | Profile | Reader check |
 |---|---|
@@ -24,14 +24,14 @@ install, setup, and the documents that own each rule.
 ## Install
 
 ```bash
-npx skills add agentstation/skills --skill technical-writing -g \
-  -a codex -a claude-code -a goose -y
+npx skills add agentstation/skills --skill writing -g \
+  -a codex -a claude-code -a antigravity -y
 ```
 
 The linter needs Python 3.11 or later. Set its path after installation:
 
 ```bash
-export TECHNICAL_WRITING="${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing"
+export TECHNICAL_WRITING="${AGENTS_HOME:-$HOME/.agents}/skills/writing/scripts/technical-writing"
 ```
 
 ## Quickstart
@@ -115,7 +115,7 @@ Copy the example to set a user-wide default:
 
 ```bash
 mkdir -p ~/.config/agentstation
-cp ~/.agents/skills/technical-writing/config.example.toml \
+cp ~/.agents/skills/writing/config.example.toml \
   ~/.config/agentstation/technical-writing.toml
 ```
 
@@ -123,7 +123,7 @@ Copy the same file into a repository to set a project default:
 
 ```bash
 mkdir -p .agents
-cp ~/.agents/skills/technical-writing/config.example.toml \
+cp ~/.agents/skills/writing/config.example.toml \
   .agents/technical-writing.toml
 ```
 
@@ -209,7 +209,9 @@ maintenance cadence.
 
 ## Documents
 
-- [`SKILL.md`](SKILL.md): the workflow, the modes, and acceptance.
+- [`SKILL.md`](SKILL.md): the guide selector.
+- [Technical checks](references/checks.md) cover lint modes and acceptance.
+- [Developer communication](references/developer.md) covers PRs, comments and tools.
 - [`CONFIG.md`](CONFIG.md): configuration layers, rule severity, exclusions,
   and glossary discovery.
 - [`references/rules.md`](references/rules.md): the writing rules.
@@ -231,11 +233,14 @@ deterministic subset that this skill defines.
 
 ## Migration
 
-To migrate from the earlier name, install `technical-writing`, update the
-persistent instruction, verify a fresh session, and then remove the old skill:
+Install `writing` first. Change skill references in your agent instructions
+and update any path to the installed helper. The executable name
+`technical-writing`, configuration files and `TECHNICAL_WRITING` override
+stay the same. Check the installation before you remove the old skill.
 
 ```bash
-npx skills remove writing-clearly -g -y
+"$TECHNICAL_WRITING" --help
+npx skills remove technical-writing -g -y
 ```
 
 ## Maintenance
@@ -243,6 +248,6 @@ npx skills remove writing-clearly -g -y
 Run from the repository root:
 
 ```bash
-python3 -m pytest technical-writing/tests/
+python3 -m pytest writing/tests/
 ./scripts/validate-skills
 ```

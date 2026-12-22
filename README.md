@@ -14,7 +14,7 @@ Reusable Agent Skills for Claude Code, Codex, and compatible hosts.
 | `pr` | Runs the local gate before a pull request in a repository with no remote pull-request CI. | [pr/README.md](pr/README.md) |
 | `plans` | Keeps a durable plan that owns one outcome, with a status ledger, verifiable task criteria, and autonomous execution. | [plans/README.md](plans/README.md) |
 | `testing` | Proves behavior before a fix and keeps cases that catch meaningful regressions. | [testing/README.md](testing/README.md) |
-| `technical-writing` | Guides replies, business writing, articles, technical documents, requirements and procedures. | [technical-writing/README.md](technical-writing/README.md) |
+| `writing` | Guides replies, business writing, articles, technical documents, requirements and procedures. | [writing/README.md](writing/README.md) |
 | `starport` | Operates a self-hosted Starport LLM inference gateway: install, start, catalog questions, and diagnosis. | [starport/README.md](starport/README.md) |
 | `skill-management` | Explains the shared global skill setup and the commands that add, update, and remove a skill. | [skill-management/README.md](skill-management/README.md) |
 
@@ -32,8 +32,8 @@ npx skills add agentstation/skills --skill autoreview -g -a codex -a claude-code
 npx skills add agentstation/skills --skill plans -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill pr -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill testing -g -a codex -a claude-code -y
-npx skills add agentstation/skills --skill technical-writing -g \
-  -a codex -a claude-code -a goose -y
+npx skills add agentstation/skills --skill writing -g \
+  -a codex -a claude-code -a antigravity -y
 npx skills add agentstation/skills --skill skill-management -g -a codex -a claude-code -y
 ```
 
@@ -80,7 +80,7 @@ instructions:
 ```markdown
 ## Default writing style
 
-Use `technical-writing` for substantive drafts and edits. Choose the profile
+Use `writing` for substantive drafts and edits. Choose the profile
 by what the reader needs to do. Preserve facts, uncertainty, conditions,
 identifiers and approved terms. Follow project checks for technical text.
 ```
