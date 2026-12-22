@@ -79,7 +79,15 @@ MARKETING = (
     "battle-tested",
     "enterprise-grade",
     "supercharge",
-    "unlock",
+    # Unlock is also a device operation. Match promotional phrases only.
+    "unlock the power of",
+    "unlock the potential of",
+    "unlock the full potential",
+    "unlock your potential",
+    "unlock your full potential",
+    "unlock new possibilities",
+    "unlock new opportunities",
+    "unlock value",
     "unleash",
     "empower",
     "empowers",
@@ -1203,18 +1211,23 @@ def paragraph_spans(text: str) -> Iterable[tuple[int, int]]:
         yield block_start, block_end
 
 
-def sentence_spans(text: str, start: int, end: int) -> list[tuple[int, int]]:
-    content = text[start:end]
-    if re.match(r"^\s*(?:#{1,6}\s+|\|)", content):
+def sentence_spans(
+    text: str, masked: str, start: int, end: int
+) -> list[tuple[int, int]]:
+    if re.match(r"^\s*(?:#{1,6}\s+|\|)", masked[start:end]):
         return []
     spans: list[tuple[int, int]] = []
     position = start
-    for match in re.finditer(r"(?<=[.!?])(?<!\d\.)\s+(?=[A-Z0-9\"'(\[])", content):
-        boundary = start + match.start()
-        if text[position:boundary].strip():
+    # Read sentence starts from the source so a leading code span stays visible.
+    # Only punctuation outside protected text can end a sentence.
+    for match in re.finditer(r"""[.!?]\s+(?=[A-Z0-9"'(\[`])""", text[start:end]):
+        if masked[start + match.start()] not in ".!?":
+            continue
+        boundary = start + match.start() + 1
+        if masked[position:boundary].strip():
             spans.append((position, boundary))
         position = start + match.end()
-    if text[position:end].strip():
+    if masked[position:end].strip():
         spans.append((position, end))
     return spans
 
@@ -1499,14 +1512,14 @@ def lint_text(
             )
 
     paragraphs = list(paragraph_spans(masked))
-    all_sentences: list[tuple[int, int, bool, int]] = []
+    all_sentences: list[tuple[int, int, bool]] = []
     for start, end in paragraphs:
-        spans = sentence_spans(masked, start, end)
         list_marker = LIST_ITEM_PATTERN.match(masked[start:end])
         instruction = list_marker is not None
         marker_end = start + list_marker.end() if list_marker else start
+        spans = sentence_spans(text, masked, marker_end, end)
         all_sentences.extend(
-            (sentence_start, sentence_end, instruction, marker_end)
+            (sentence_start, sentence_end, instruction)
             for sentence_start, sentence_end in spans
         )
         if len(spans) > int(limits["paragraph_sentences"]):
@@ -1516,9 +1529,8 @@ def lint_text(
                 f"paragraph has {len(spans)} sentences; "
                 f"limit is {limits['paragraph_sentences']}",
             )
-    for start, end, instruction, marker_end in all_sentences:
-        sentence_text = masked[max(start, marker_end) : end]
-        count = word_count(sentence_text)
+    for start, end, instruction in all_sentences:
+        count = word_count(masked[start:end])
         limit_key = "instruction_words" if instruction else "descriptive_words"
         sentence_limit = int(limits[limit_key])
         if count > sentence_limit:

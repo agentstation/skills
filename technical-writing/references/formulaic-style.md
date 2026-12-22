@@ -1,8 +1,8 @@
 # Formulaic style
 
 Use these controls to make technical prose direct, specific, and verifiable.
-The rules prescribe output style. They target dead prose: text that carries the
-facts and no voice.
+Remove a phrase when it adds no fact, relationship or useful emphasis.
+Preserve a contrast that explains a real distinction.
 
 ## Decision order
 

@@ -137,6 +137,27 @@ Run `leverage;` now.
         diagnostics = json.loads(result.stdout)["documents"][0]["diagnostics"]
         self.assertEqual([item["rule"] for item in diagnostics], ["contraction"])
 
+    def test_marketing_rule_distinguishes_unlock_claims_from_operations(self) -> None:
+        result = self.run_cli(
+            "lint",
+            "-",
+            "--format",
+            "json",
+            "--mode",
+            "strict",
+            input_text=(
+                "The unlock policy remains open.\n"
+                "Unlock the device with your PIN.\n"
+                "Unlock your full potential.\n"
+                "Unlock the power of automation."
+            ),
+        )
+        diagnostics = json.loads(result.stdout)["documents"][0]["diagnostics"]
+        self.assertEqual(
+            [(item["rule"], item["line"]) for item in diagnostics],
+            [("marketing_adjective", 3), ("marketing_adjective", 4)],
+        )
+
     def test_lint_reports_each_required_surface_rule(self) -> None:
         self.write_project_config(
             """
@@ -348,6 +369,24 @@ long_sentence = "error"
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout)["summary"]["diagnostics"], 0)
+
+    def test_sentence_limits_after_numbers_and_before_inline_code(self) -> None:
+        self.write_project_config(
+            "[limits]\ninstruction_words = 5\nparagraph_sentences = 2\n"
+        )
+        result = self.run_cli(
+            "lint",
+            "-",
+            "--format",
+            "json",
+            input_text=(
+                "1. Save document 42. Check the search results. "
+                "`GET /docs/42` reads the stored document."
+            ),
+        )
+        diagnostics = json.loads(result.stdout)["documents"][0]["diagnostics"]
+        self.assertEqual([item["rule"] for item in diagnostics], ["long_paragraph"])
+        self.assertIn("paragraph has 3 sentences", diagnostics[0]["message"])
 
     def test_each_sentence_in_list_item_uses_instruction_limit(self) -> None:
         self.write_project_config(

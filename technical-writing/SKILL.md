@@ -1,73 +1,55 @@
 ---
 name: technical-writing
-description: Controlled technical English for developer-facing prose. Use before you write, edit, tighten, or proofread a response, README, comment, error message, PR, release note, runbook, prompt, or other technical text, and when a draft reads like generated filler or AI slop. Do not use for voice-led prose such as marketing or fiction.
+description: Writing and editing for business decisions, articles, technical explanations, documentation, requirements, procedures and visual evidence. Use for substantive drafts, rewrites and reviews. For short replies, answer directly. Follow the requested form for fiction or exact reproduction.
 ---
 
-# Technical writing
+# Writing
 
-The linter verifies mechanical rules. Verify facts, meaning, terminology, and
-audience fit yourself.
+Identify the reader and what they need to do after reading. Follow the
+requested format and project instructions. For mixed documents, choose
+the guidance for each section. Load only the relevant references.
 
-Protect source content. Reproduce text exactly. During an edit, preserve every
-fact, unknown, value, identifier, and behavior. Keep conforming text unchanged
-unless the user requests another change. Support new claims with evidence and
-mark each inference or unknown.
+| Reader needs to | Read |
+|---|---|
+| Get an answer or status | [Conversation](references/conversation.md) |
+| Make a decision or respond | [Business](references/business.md) |
+| Learn, solve a problem or look up behavior | [Technical documentation](references/technical-artifacts.md) |
+| Follow a discovery or argument | [Articles](references/articles.md) |
+| Specify or verify an obligation | [Requirements](references/requirements.md) |
+| Perform an operation or recover from failure | [Procedures](references/procedures.md) |
+| Interpret a chart, diagram or comparison | Also read [Visual explanations](references/visual-explanations.md) |
 
-Start with the answer. Use direct claims instead of assistant scaffolds, stock
-phrases, restricted vocabulary, invented contrasts, or decorative conclusions.
+## Draft and check
 
-Write dead prose. Carry facts, instructions, and conditions with no voice,
-rhythm, emphasis, or persuasion.
+1. Separate observations, inferences, proposals and unknowns. Preserve
+   conditions, units, exceptions and exact identifiers. Use style samples
+   for form only unless the user also supplies them as factual sources.
+2. For edits, follow [Rewrite](references/rewrite.md). For project terms,
+   check the nearest glossary and [glossary guidance](references/glossary.md).
+3. Draft from the facts. Use the reference examples for structure.
+   The linked works are optional reading. The examples here are fictional.
+4. Check the draft against the brief. Keep each claim within the evidence.
+   Verify limits, dates and commitments. Name the specific unknown.
+5. Apply the reader check. Cut repeated explanations before cutting conditions.
+   Check the requested length and format. Return only the requested text.
 
-## Workflow
+## Technical checks
 
-1. Identify the audience, artifact, and mode.
-2. Load the nearest `.agents/technical-writing.toml` and its `GLOSSARY.md`.
-   Read [`CONFIG.md`](CONFIG.md) before a configuration change.
-3. For long-lived text without a glossary, read
-   [`references/glossary.md`](references/glossary.md).
-4. For a rewrite or edit, read
-   [`references/rewrite.md`](references/rewrite.md) before changing the source.
-5. Draft with [`references/rules.md`](references/rules.md). Read
-   [`references/technical-artifacts.md`](references/technical-artifacts.md)
-   when the artifact needs specific structure.
-6. Read [`references/formulaic-style.md`](references/formulaic-style.md) when
-   revising stock prose or changing a formulaic-style rule.
-7. Read [`references/asd-ste100.md`](references/asd-ste100.md) before changing
-   this skill's rules or making an ASD-STE100 conformance claim.
-8. Set the helper path:
+For durable technical text, follow the [controlled rules](references/rules.md)
+and [human checks](references/conformance.md). Use `developer` for technical
+documents and `strict` for procedures, safety instructions and controlled errors.
+Check requirements for verifiability even when the linter passes.
 
-   ```bash
-   export TECHNICAL_WRITING="${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing"
-   ```
+Follow the nearest project configuration. For a file or substantive technical
+draft, run the applicable check and resolve failures.
 
-9. For a file or substantive draft, run:
+```bash
+TW="${AGENTS_HOME:-$HOME/.agents}/skills/technical-writing/scripts/technical-writing"
+"$TW" lint <path> --format text
+"$TW" lint <procedure-path> --mode strict --format text
+```
 
-   ```bash
-   "$TECHNICAL_WRITING" lint <path> --format text
-   ```
-
-10. Revise until the linter exits with status `0`.
-11. Complete the human checks in
-   [`references/conformance.md`](references/conformance.md).
-
-For short technical conversation, apply the rules and final check without a
-tool call.
-
-## Modes
-
-- `developer`: technical collaboration and developer-facing artifacts.
-- `strict`: procedures, runbooks, safety text, and tightly controlled error
-  messages. Apply every configured limit and treat warnings as failures.
-
-Project configuration can change a mechanical rule. Record the technical or
-terminology reason for each change. Do not weaken factual or terminology checks.
-
-## Acceptance
-
-A durable artifact or conformance claim passes only when:
-
-- The linter exits with status `0`.
-- The text preserves protected content and approved terms.
-- A rewrite preserves precision or states why a rule cannot apply.
-- A reviewer completes the conformance checks.
+Writing profiles do not change CLI modes. For ordinary conversation,
+business correspondence and articles, use the reader checks unless the
+project requires lint. See [configuration](CONFIG.md), [stock phrases](references/formulaic-style.md)
+and [standard scope](references/asd-ste100.md) when relevant.
