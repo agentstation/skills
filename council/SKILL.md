@@ -26,7 +26,8 @@ Select the reviewers and effort from the Council section of
 Prepare one complete brief for each round. Include the user's request,
 scope, constraints, context, available evidence and evaluation criteria.
 Give every member the same implementation or revision to review.
-Include the applicable repository instructions and the `testing` skill.
+Include the applicable repository instructions, and include the `testing`
+skill when code behavior or tests are in scope.
 
 - For UX reviews, include available screenshots and user goals.
 - For optimization, include the workload and available baseline measurements.
@@ -51,7 +52,8 @@ Do not substitute another model.
 
 ## Verification
 
-Check findings against the evidence as each result arrives. Do not edit
+Check findings and objections against the code and evidence as each result
+arrives. Do not defer to a reviewer's objection without proof. Do not edit
 files while a delegate still reviews the same checkout. If the user marks
 a delegate as non-blocking, do not wait for it. Treat a late result as
 feedback and do not record its score.

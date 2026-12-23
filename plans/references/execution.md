@@ -34,8 +34,9 @@ Follow the commit policy for both work and plan changes. If commits are
 outside scope, identify the working changes instead.
 Mark unnecessary tasks no-action with a reason. Record blockers and continue
 with eligible work. Stay within the authorized scope. Binding constraints:
-<invariants and non-goals>. Commit policy: <commit policy>. Stop only at
-a valid stop state from the plans skill. Before you stop, update the
+<invariants and non-goals>. Commit policy: <commit policy>. Verification cap:
+<targeted check per task, full suite at completion gate, or target duration>.
+Stop only at a valid stop state from the plans skill. Before you stop, update the
 ledger and the log, and replace Current resume state. The status line links
 to its exact next action. The
 goal is met when <completion gate>.
@@ -54,12 +55,13 @@ Fill every placeholder with an exact value.
    [Parallel execution](#parallel-execution).
 5. Read the task's files and the tests that cover them before you edit.
    Load the task contract and relevant proof, not the whole history.
-6. For behavior changes, use the `testing` skill. Change or add the test for the
-   behavior, and run it to see it fail. For a change to existing
-   behavior, record that failure as fail-before evidence. When the task
-   changes no behavior, record that fact and add no test.
-7. Implement at the owning seam, then run the task's verification
-   commands.
+6. When a task changes behavior or fixes a defect, use the `testing` skill.
+   Run the test first to see it fail. For a change to existing behavior,
+   record that failure as fail-before evidence. Skip throwaway test ceremony
+   when existing checks cover a small task or behavior does not change.
+7. Implement at the owning seam, then run the task's targeted verification
+   commands once. Reserve full-suite runs for the completion gate unless
+   investigating a flaky or high-risk change.
 8. Commit the work per the commit convention.
 9. Write a proof file only for a probe or a measurement. Append a short
    execution entry with the work commit, the test counts, and any proof
