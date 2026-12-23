@@ -6,12 +6,15 @@ compatibility: Requires an authenticated Codex CLI. Browser use requires Google 
 
 # Codex delegation
 
-A harness that is not Codex uses this skill to run browser use and computer use
-on Codex. The parent session keeps ownership of the task and its result.
-Delegate only work that the user or active workflow authorizes.
+A non-Codex harness uses this skill to run browser or computer use on Codex.
+Use it when you need Codex's isolated Chrome profile or lack native computer
+use. The parent session keeps ownership of the task and its result. Delegate
+only work that the user or active workflow authorizes.
 
 On a Codex host, use the native browser and computer tools. Do not delegate to
-another Codex job.
+another Codex job. On Claude Code with Opus 5.6, prefer native computer use
+for desktop tasks when enabled. Reserve this skill for Codex's isolated
+browser profile or Codex-specific flows.
 
 ## Model
 

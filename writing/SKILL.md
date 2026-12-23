@@ -5,9 +5,11 @@ description: Draft, edit or review business messages, articles, documentation, r
 
 # Writing
 
-Answer simple questions directly. For fiction or exact reproduction, follow
-the requested form. Otherwise, open only the guide for the current task.
-Switch guides only when the reader's task changes.
+Answer simple questions, status updates, and short engineering notes directly
+without loading this skill. For fiction or exact reproduction, follow the
+requested form. For durable docs, articles, specs, procedures, or substantive
+prose reviews, open only the guide for the current task. Switch guides only
+when the reader's task changes.
 
 - [Answer a question or report status](references/conversation.md)
 - [Request a decision or action](references/business.md)

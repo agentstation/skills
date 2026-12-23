@@ -22,7 +22,10 @@ small reproduction in the suite.
 
 See the test [fail for the intended reason](#red) before changing the code.
 Make the smallest change that passes it. Decide [what to keep](#retention),
-run the relevant checks on the final change and [report the results](#report).
+run the relevant checks once on the final change and [report the results](#report).
+
+For a small, low-risk edit already covered by an existing suite test, run that
+existing check once instead of adding a throwaway reproduction test.
 
 ## Retention
 
@@ -55,7 +58,8 @@ refactor that keeps the behavior.
 - The test uses the fixtures, names, and layout of the suite.
 
 When no seam can show the behavior, write no test and give the reason in
-the report.
+the report. For a migration or refactor that must preserve behavior across many
+inputs, prefer property or differential checks against the existing code.
 
 A test with one of these defects is not proof:
 
@@ -108,6 +112,8 @@ value changes only when the requirement changes.
 
 ## Report
 
+When you add, change, or delete tests, report:
+
 - The public interface, what the test proves, and what it omits.
 - Each test that you added, changed, or deleted, by name. Give the reason
   for each deletion.
@@ -117,3 +123,6 @@ value changes only when the requirement changes.
 - For behavior you could not test, explain why and give direct evidence.
 - Each probe command and its result. A probe is one command for evidence
   that a test cannot give, such as a timing. It is not a script file.
+
+When existing checks cover the change and no test changed, report only the
+command and its pass/fail counts.

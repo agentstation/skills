@@ -40,7 +40,8 @@ Markdown is the fallback when the repository requires it.
    seam. Route each repair through the ledger.
 6. Before delivery or a release, read
    [`references/delivery.md`](references/delivery.md) for acceptance, compatibility, and rollout evidence.
-7. Write plan prose with the `writing` skill in developer mode.
+7. Keep plan prose concise and factual. Use the `writing` skill only for
+   externally shared plans or specifications.
 8. Apply [`references/context-budget.md`](references/context-budget.md) when
    creating or revising resume instructions, or when repeated history crowds current work.
 
@@ -51,10 +52,12 @@ Markdown is the fallback when the repository requires it.
   commands, or a measurable observation.
 - Keep one status token per ledger cell, with the proof in the evidence
   cell.
-- Prove each behavior change with a suite test that you see fail first,
-  with the `testing` skill. Record that failure only for a change to
-  existing behavior. Write a proof file only for a probe or a measurement.
-  Keep tests, scripts, and source copies out of the proof root.
+- For behavior changes or defect fixes that need regression proof, use the
+  `testing` skill and see the test fail first. Record that failure only for a
+  change to existing behavior. When existing checks already cover a small task,
+  run the affected check once instead of adding throwaway test ceremony. Write
+  a proof file only for a probe or a measurement. Keep tests, scripts, and
+  source copies out of the proof root.
 - Run eligible tasks together when that saves time and the work is
   independent. Respect host and user limits on delegation. For parallel
   work, record each owner, dependency, interface, and separate worktree.

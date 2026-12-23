@@ -1,6 +1,6 @@
 ---
 name: use-modern-go
-description: Modern Go inside the version and policy of the repository. Use before you write, change, or review Go source, tests, module files, or Go tooling, also when the request does not mention Go style.
+description: Modern Go guidance inside the version and policy of the repository. Use when modernizing Go code, upgrading a module's Go version, or auditing Go style against target-version idioms.
 license: Apache-2.0. See LICENSE.upstream for complete terms.
 compatibility: Requires Go 1.25 or automatic toolchain switching. The modern-guidelines wrapper needs network access and writes to a user cache on its first run.
 metadata:
@@ -34,9 +34,11 @@ includes a change.
 
 ## Read modern Go guidance
 
-Run the bundled [modern-guidelines wrapper](scripts/run-tool.sh) before you
-review or edit Go code. Resolve `<skill-directory>` to this installed skill's
-directory.
+When auditing Go style or upgrading a module's Go version, run the bundled
+[modern-guidelines wrapper](scripts/run-tool.sh) to check version-specific
+idioms. For routine Go edits, rely on the repository's `goago`, `go vet`, and
+test checks instead of running this tool on every touch. Resolve
+`<skill-directory>` to this installed skill's directory.
 
 On Linux or macOS, run:
 

@@ -78,7 +78,8 @@ Count a completed review of the same diff toward that requirement.
 
 ## Findings
 
-- Verify each finding against the real code path.
+- Verify each finding against the real code path before accepting it. Do not
+  defer to an unverified objection or broaden scope to appease the reviewer.
 - Accept a concrete defect that the reviewed change adds.
 - Reject speculative edge cases, unrelated cleanup, and broad redesigns.
 - Keep each fix inside the original task and its public contract.

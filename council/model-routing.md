@@ -8,22 +8,23 @@ complex work, synthesis and review. These choices do not authorize delegation.
 
 | Task | Model | Effort |
 |---|---|---|
-| Default coding work, debugging and regression tests | Opus 5.6 | Medium, high for complex work |
-| Profiling, bottleneck analysis and iterative performance fixes | Opus 5.6 | High |
+| Default coding work, debugging and regression tests | Opus 5.6 | Medium; low for fast back-and-forth, high for complex work |
+| Profiling, bottleneck analysis and iterative performance fixes | Opus 5.6 | Medium, high for complex work |
+| Drawings, screenshots, diagrams and visual diffs | Opus 5.6 | Medium, high for complex work |
 | Time estimates, task sequencing and schedules | Opus 5.6 | High |
 | Game pacing, progression and difficulty curves | Opus 5.6 | High |
 | Animation timing, choreography, trailer pacing and video editing | Opus 5.6 | High |
 | Web and slide design, layout, typography and interactions | Opus 5.6 | High |
 | Scroll effects, transitions and visual storytelling across a page | Opus 5.6 | High |
-| 3D scenes, geometry, physics, animation implementation and rendering | Astra 6.3 | High |
-| UX checks | Astra 6.3 | High |
+| 3D scenes, geometry, physics, animation implementation and rendering | Opus 5.6 or Astra 6.3 | High |
+| UX checks | Opus 5.6 or Astra 6.3 | High |
 | Articles and matching an author's voice | Astra 6.3 | High |
 | Technical documentation and complex explanations | Gemini Neon | High |
 | Large refactors, code cleanup and simplification | Gemini Neon | High |
 | Repair or removal of brittle or redundant tests | Gemini Neon | High |
 | Benchmark design and independent performance analysis | Gemini Neon | High |
 | Inputs above 250K tokens | Gemini Neon | High |
-| Unclear goals, hard reasoning and feasibility | Fable 5.2 | High |
+| Unclear goals, hard reasoning, feasibility and multi-day unattended orchestration | Fable 5.2 | High |
 | Existing Sonnet workflows | Sonnet 5.6 (`claude-sonnet-5-6`) | Medium, high for complex work |
 | Source collection, code lookup and mechanical changes | Sol 6.1 | Medium, high for targeted research |
 
@@ -37,8 +38,10 @@ complex work, synthesis and review. These choices do not authorize delegation.
   relevant `CLAUDE.md` instructions.
 - Ask Fable one bounded question about assumptions, options and how to test them.
   Astra makes the decision.
-- For computer use from another harness, follow `codex-delegation`.
-  Its scripts use Terra 6.1 for simple reads and Sol 6.1 for consequential or long flows.
+- On Claude Code with Opus 5.6, use native computer use when enabled. For
+  isolated Chrome profiles or other harnesses, follow `codex-delegation`. Its
+  scripts use Terra 6.1 for simple reads and Sol 6.1 for consequential or long
+  flows.
 
 ## Code review
 
@@ -83,6 +86,8 @@ Specialist task assignments apply outside council.
   hard task. A skill can set a different effort. Do not use max.
 - End each delegate brief with a fixed scope and a stop condition. As the
   orchestrator, reject delegate work that the scope does not include.
+- Verify findings and objections from other models against the code and tests
+  instead of deferring to them.
 - Before you act on a Neon finding, approval, or equivalence claim, verify it
   with a test or a second model.
 - In T3 Code, use `delegate_task` to send work to a model of a different
