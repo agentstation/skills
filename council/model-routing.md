@@ -8,7 +8,7 @@ complex work, synthesis and review. These choices do not authorize delegation.
 
 | Task | Model | Effort |
 |---|---|---|
-| Default coding work, debugging and regression tests | Opus 5.6 | Medium; low for fast back-and-forth, high for complex work |
+| Default coding work, debugging and regression tests | Opus 5.6 | Medium, high for complex work |
 | Profiling, bottleneck analysis and iterative performance fixes | Opus 5.6 | Medium, high for complex work |
 | Drawings, screenshots, diagrams and visual diffs | Opus 5.6 | Medium, high for complex work |
 | Time estimates, task sequencing and schedules | Opus 5.6 | High |
