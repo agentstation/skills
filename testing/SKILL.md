@@ -41,6 +41,10 @@ Keep the smallest stable case that meets this standard. Prefer a row in an
 existing table over a new fixture. A coverage target or a review score
 alone does not justify a test.
 
+Tests of a harness prove only that the harness works. Keep them when a defect
+in the harness itself could hide a real failure, such as a skipped scenario.
+Verify product behavior separately through its public interface.
+
 For example, keep a case for a retry that charges a customer twice.
 For a one-time copy correction, record the failing and passing results
 and remove the temporary check. Remove only the reproduction you added.
@@ -56,6 +60,10 @@ refactor that keeps the behavior.
 - The test name states the behavior: "user can check out with a valid cart".
 - The expected value is a literal from the requirement or a worked example.
 - The test uses the fixtures, names, and layout of the suite.
+
+For a performance budget, set an upper bound on observable work, such as
+network requests per operation. Assert an exact count when the contract
+requires it, such as one charge after a retry.
 
 When no seam can show the behavior, write no test and give the reason in
 the report. For a migration or refactor that must preserve behavior across many

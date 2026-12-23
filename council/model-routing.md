@@ -28,10 +28,14 @@ complex work, synthesis and review. These choices do not authorize delegation.
 | Existing Sonnet workflows | Sonnet 5.6 (`claude-sonnet-5-6`) | Medium, high for complex work |
 | Source collection, code lookup and mechanical changes | Sol 6.1 | Medium, high for targeted research |
 
-- Give Opus the scope and contract. For regression tests, include the failure case.
-  Follow `testing` for all test changes.
-- For optimization, give Opus the workload, baseline and target.
-  Repeat the same benchmark after each change.
+- Before assigning implementation to Opus, have Astra select the owning
+  component and approach. Specify the observable outcome, failure case,
+  invariants and interfaces to verify. Follow `testing` for all test changes.
+- Ask Opus to flag a simpler solution. If the approach cannot meet the goal
+  or requires new architecture, stop and return the decision to Astra.
+- For optimization, give Opus the workload, baseline, target and tradeoffs
+  to avoid. Repeat the same benchmark after each change. Use Neon to challenge
+  unnecessary abstractions and check the benchmark method.
 - For schedules, give Opus the available time, deadlines and dependencies.
 - For technical articles, use Neon for the explanation and Astra for voice.
 - Run Neon (`gemini-4-neon`) in Antigravity. Include nested project rules and
