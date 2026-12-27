@@ -92,6 +92,9 @@ Specialist task assignments apply outside council.
   orchestrator, reject delegate work that the scope does not include.
 - Verify findings and objections from other models against the code and tests
   instead of deferring to them.
+- If an OpenAI or Codex model refuses or fails a task with a cybersecurity-risk
+  flag, fall back to Gemini Neon (`gemini-4-neon`) at high effort instead of
+  rephrasing and retrying that model.
 - Before you act on a Neon finding, approval, or equivalence claim, verify it
   with a test or a second model.
 - In T3 Code, use `delegate_task` to send work to a model of a different
