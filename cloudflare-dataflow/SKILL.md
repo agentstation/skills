@@ -40,19 +40,23 @@ in the same thread instead of splitting network actors.
 ## 2. Choose the data-locality pattern
 
 Some data belongs to a wider scope than one Durable Object, such as billing,
-routing, or an external security ledger. Do not pull that data from D1 or a
-remote Durable Object on every hot request. Match the pattern to the freshness
-guarantee:
+routing, high-throughput queues, or an external security ledger. Match the
+pattern to the load profile and freshness guarantee instead of pulling D1 or a
+remote Durable Object on every hot request:
 
 | Pattern | Hot-path cost | Freshness | Use when |
 |---|---|---|---|
-| **Merge into one DO** | 0 ms (in-thread SQL) | Immediate, single-tx ACID | Records share an atomic lifecycle inside one entity's scale bounds. |
+| **Merge into one DO** | 0 ms (in-thread SQL) | Immediate, single-tx ACID | Coupled records share an atomic lifecycle inside one entity's scale bounds (`<= ~1,000 req/s`, `<= 10 GB`). |
+| **Control plane + regional data shards** | Regional DO RTT | Sharded per region or partition | High-throughput ingestion, queues, or hot rooms exceed one Durable Object's throughput or need regional placement. |
 | **Outward push to KV / R2** | ~1–5 ms | Eventual (versioned snapshots) | Read-heavy routing maps, shard layouts, or static configuration. Never for immediate security holds. |
 | **Bounded pull lease** | 0 ms (RAM) | Bounded (`expiry - clock_margin`) | Quotas, billing approvals, or soft limits where short bounded exposure is acceptable. |
-| **Trigger-guarded RAM lease** | 0 ms (RAM) | Immediate (~1 RPC before D1 commit) | Permissions, access revocations, or security holds that need 0 ms reads and immediate enforcement. |
+| **Trigger-guarded RAM lease** | 0 ms (RAM) | Immediate (`~1 RPC` before D1 commit) | Permissions, access revocations, or security holds that need 0 ms hot reads and immediate enforcement. |
+| **Direct D1 primary or Read Replication** | D1 RTT | Primary or session-consistent | Cold admin lookups, cross-entity queries, or low-frequency operations where lease bookkeeping adds complexity without saving hot-path latency. |
 
 - Read [`references/trigger-guarded-lease.md`](references/trigger-guarded-lease.md)
-  for the D1 trigger-guarded lease protocol and its D1-clock TTL fallback.
+  for the D1 trigger-guarded lease protocol, runtime model, variation matrix
+  (unbounded vs. D1-clock TTL, direct vs. coordinator fan-out), and SQLite/DO
+  implementation invariants.
 - Read [`references/do-consolidation.md`](references/do-consolidation.md) to
   merge fragmented DOs in-place without fencing active traffic.
 
@@ -80,8 +84,8 @@ guarantee:
 
 Before approving a Durable Object or D1 design, verify each item:
 
-- [ ] Every hot-path cross-DO RPC or D1 read explains why none of the four
-      locality patterns above removes it.
+- [ ] Every hot-path cross-DO RPC or D1 read explains why none of the
+      data-locality patterns above removes it.
 - [ ] No new DO class splits a bounded entity that fits in an existing DO's
       SQLite database.
 - [ ] Any RAM cache of remote state stays out of persistent DO storage. It uses
