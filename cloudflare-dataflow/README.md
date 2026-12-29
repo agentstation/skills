@@ -20,9 +20,11 @@ covers installation.
 
 ## Agent contract
 
-[The skill](SKILL.md) runs an atom-of-coordination gate and picks one of four
-locality patterns. The four patterns are single-DO merge, outward KV or R2
-push, bounded pull lease, and D1 trigger-guarded RAM lease.
+[The skill](SKILL.md) runs an atom-of-coordination gate and picks the right
+dataflow pattern for the load profile and freshness guarantee. Patterns cover
+single-DO merge, regional data shards, KV or R2 push, bounded pull leases, D1
+trigger-guarded RAM leases, and direct D1 queries.
 
-The reference files cover the D1 trigger-guarded lease protocol with D1-clock
-TTL fallbacks. They also cover expand, migrate, and contract DO consolidation.
+The reference files cover the D1 trigger-guarded lease protocol, its variation
+matrix, SQLite and DO invariants, and D1-clock TTL fallbacks. They also cover
+expand, migrate, and contract DO consolidation.
