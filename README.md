@@ -17,6 +17,7 @@ Reusable Agent Skills for Claude Code, Codex, and compatible hosts.
 | `writing` | Guides replies, business writing, articles, technical documents, requirements and procedures. | [writing/README.md](writing/README.md) |
 | `starport` | Operates a self-hosted Starport LLM inference gateway: install, start, catalog questions, and diagnosis. | [starport/README.md](starport/README.md) |
 | `skill-management` | Explains the shared global skill setup and the commands that add, update, and remove a skill. | [skill-management/README.md](skill-management/README.md) |
+| `cloudflare-dataflow` | Applies Cloudflare Durable Objects and D1 data-locality patterns, trigger-guarded leases, and in-place DO consolidation. | [cloudflare-dataflow/README.md](cloudflare-dataflow/README.md) |
 
 ## Install
 
@@ -35,6 +36,8 @@ npx skills add agentstation/skills --skill testing -g -a codex -a claude-code -y
 npx skills add agentstation/skills --skill writing -g \
   -a codex -a claude-code -a antigravity -y
 npx skills add agentstation/skills --skill skill-management -g -a codex -a claude-code -y
+npx skills add agentstation/skills --skill cloudflare-dataflow -g \
+  -a codex -a claude-code -a antigravity -y
 ```
 
 The agent flags create the harness links. A manual link for each skill is not
