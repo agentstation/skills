@@ -56,8 +56,11 @@ Pick one option on each axis to match your operational requirements:
 
 ### 1. Cold wake: register-before-read
 
-1. Mint a fresh UUID `ticket`.
-2. Conditionally upsert into `watch` **before** reading authority:
+1. Capture `claimStartedAtMs = Date.now()` before any D1 RPC, and mint a fresh
+   UUID `ticket`.
+2. Execute the conditional watch upsert **before** reading authority. Prefer one
+   atomic `d1.batch([claimWatch, readAuthority])` on **D1 primary** so cold wake
+   takes one round trip:
    - Guard the insert with `NOT EXISTS (SELECT 1 FROM pause WHERE scope = ? AND until_s > unixepoch())`.
    - On conflict for `do_id`, update only when `watch.ticket = previous_ticket`
      (or `watch.expires_at_ms <= d1_now_ms` in bounded-TTL mode). This stops a
@@ -66,18 +69,17 @@ Pick one option on each axis to match your operational requirements:
      inside the `INSERT` statement (for example,
      `CAST(unixepoch('subsec') * 1000 AS INTEGER) + 30000`) and return
      `remaining_ms` to the DO.
-3. Read authoritative state from **D1 primary**, never from a D1 Read Replica
-   (`first-unconstrained`). Caching a stale replica read behind a fresh watch
-   defeats the guard.
+3. Never read cold-wake authority from a D1 Read Replica (`first-unconstrained`).
+   Caching a stale replica read behind a fresh watch defeats the guard.
 4. **Prevent the `await` TOCTOU race:** Durable Objects interleave requests
-   across `await` boundaries unless serialized. Either run cold wake and
-   `invalidateWatch(ticket)` on one serialized turn queue, or re-verify
-   `this.registration?.ticket === ticket` *after* `await readFromD1()` resolves
-   before storing the decision in RAM.
+   across `await` boundaries unless serialized. Serialize cold wake and
+   `invalidateWatch(ticket)` on one turn queue, or verify an in-flight epoch
+   and ticket before saving to RAM.
 5. **Store positive (`ALLOW`) decisions only:**
-   - Clamp local RAM expiry to `local_now + remaining_ms - clock_margin_ms`
-     (for example, `30_000 ms` D1 watch minus `2_000 ms` margin = `28_000 ms`
-     RAM lifetime). RAM always expires before D1 stops guarding the watch.
+   - Clamp local RAM expiry to
+     `claimStartedAtMs + min(ttl_ms, remaining_ms) - clock_margin_ms`
+     (for example, `30_000 ms` minus `2_000 ms` = `28_000 ms`). Anchoring to
+     the pre-RPC clock guarantees RAM expires before D1 stops guarding the watch.
    - If the D1 read returns **`DENY`**, immediately release the watch row
      (`DELETE FROM watch WHERE do_id = ? AND ticket = ?`) so denied callers do
      not leave phantom guards blocking writers.
@@ -120,6 +122,8 @@ When a guarded D1 write fails:
 3. **Synchronously invalidate watching DOs:** Read active `(do_id, ticket)`
    rows and call `targetDO.invalidateWatch(ticket)` over RPC. Use inline calls
    for small scopes or a coordinator DO for large fan-out.
+   If the writing DO owns a matched watch row, release it locally instead of
+   calling RPC on itself. This prevents self-deadlock.
 4. **Drain and wipe inside the target DO:** Run `invalidateWatch(ticket)` on
    the DO's serialized turn queue. Finish in-flight admitted work, ignore
    mismatched tickets (`this.registration?.ticket !== ticket`), and clear RAM.
@@ -131,7 +135,7 @@ When a guarded D1 write fails:
 6. **Retry the protected D1 mutation.** Under normal operation, every watching
    DO clears RAM **before** D1 commits the hold (`0 ms` revocation window).
 
-## Bounded TTL fallback behavior
+## Bounded TTL fallback and rolling deploys
 
 When using bounded D1-clock TTLs:
 
@@ -143,6 +147,8 @@ When using bounded D1-clock TTLs:
   triggers.
 - **Worker rollback:** Rolling back to an older Worker version clears existing
   watch rows within the TTL. You need no hard rollback fence.
+- **Rolling deploy before migration:** Catch `no such table` during cold wake.
+  Fall back to direct D1 reads until the watch migration applies.
 
 ## Verification checklist
 
@@ -151,12 +157,15 @@ Before shipping a trigger-guarded lease, prove each invariant with tests:
 - [ ] Cold wake registers the watch before reading D1 primary. Warm requests
       issue zero D1 queries.
 - [ ] A `DENY` result on cold wake deletes its own watch row immediately.
-- [ ] `BEFORE` triggers abort `INSERT`, `UPDATE` (both `OLD` and `NEW` scopes),
-      `DELETE`, and `INSERT OR REPLACE` while an active watch exists.
+- [ ] Every table queried by the read path has `BEFORE INSERT`,
+      `BEFORE UPDATE` (`OLD` and `NEW` scopes), and `BEFORE DELETE` triggers,
+      and `INSERT OR REPLACE` aborts while an active watch exists.
 - [ ] An `invalidateWatch(T1)` arriving while cold wake's D1 `SELECT` is in
       flight cannot leave a revoked `ALLOW` cached in RAM.
 - [ ] A delayed `invalidateWatch(oldTicket)` cannot clear a newer `newTicket`
       in DO RAM or delete it from D1.
+- [ ] A watching DO writing to a guarded table releases its own watch locally
+      without self-RPC deadlock.
 - [ ] The writer wrapper surfaces non-trigger D1 errors directly and never
       replays them.
 - [ ] In bounded-TTL mode, an unreachable DO or raw SQL write unblocks once
