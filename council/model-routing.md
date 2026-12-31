@@ -1,14 +1,18 @@
 # Model selection
 
-Use GPT-6.3 Astra (`gpt-6.3-astra`) at medium effort to orchestrate work,
-research, make decisions and operate the computer. Use high effort for
-complex work, synthesis and review. These choices do not authorize delegation.
+Use Gemini Neon (`gemini-4-neon`) at high effort to orchestrate complex,
+multi-wave or iterative plans. Use GPT-6.3 Astra (`gpt-6.3-astra`) at medium
+effort for simple plans, one-shot items, research, decisions and computer use.
+Use Astra at high effort for complex coding, synthesis and review. These
+choices do not authorize delegation.
 
 ## Specialist tasks
 
 | Task | Model | Effort |
 |---|---|---|
-| Default coding work, debugging and regression tests | Opus 5.6 | Medium, high for complex work |
+| Complex, multi-wave or iterative plan orchestration | Gemini Neon | High |
+| Complex coding work | Astra 6.3 (slightly preferred) or Opus 5.6 | High |
+| Simple or default coding work, debugging and regression tests | Opus 5.6 | Medium |
 | Profiling, bottleneck analysis and iterative performance fixes | Opus 5.6 | Medium, high for complex work |
 | Drawings, screenshots, diagrams and visual diffs | Opus 5.6 | Medium, high for complex work |
 | Time estimates, task sequencing and schedules | Opus 5.6 | High |
@@ -24,15 +28,17 @@ complex work, synthesis and review. These choices do not authorize delegation.
 | Repair or removal of brittle or redundant tests | Gemini Neon | High |
 | Benchmark design and independent performance analysis | Gemini Neon | High |
 | Inputs above 250K tokens | Gemini Neon | High |
-| Unclear goals, hard reasoning, feasibility and multi-day unattended orchestration | Fable 5.2 | High |
+| Unclear goals, hard reasoning and feasibility | Fable 5.2 | High |
 | Existing Sonnet workflows | Sonnet 5.6 (`claude-sonnet-5-6`) | Medium, high for complex work |
 | Source collection, code lookup and mechanical changes | Sol 6.1 | Medium, high for targeted research |
 
-- Before assigning implementation to Opus, have Astra select the owning
-  component and approach. Specify the observable outcome, failure case,
-  invariants and interfaces to verify. Follow `testing` for all test changes.
-- Ask Opus to flag a simpler solution. If the approach cannot meet the goal
-  or requires new architecture, stop and return the decision to Astra.
+- Before assigning implementation to Astra or Opus, have the orchestrator
+  select the owning component and approach. Specify the observable outcome,
+  failure case, invariants and interfaces to verify. Follow `testing` for all
+  test changes.
+- Ask the implementer to flag a simpler solution. If the approach cannot meet
+  the goal or requires new architecture, stop and return the decision to the
+  orchestrator.
 - For optimization, give Opus the workload, baseline, target and tradeoffs
   to avoid. Repeat the same benchmark after each change. Use Neon to challenge
   unnecessary abstractions and check the benchmark method.
@@ -41,7 +47,7 @@ complex work, synthesis and review. These choices do not authorize delegation.
 - Run Neon (`gemini-4-neon`) in Antigravity. Include nested project rules and
   relevant `CLAUDE.md` instructions.
 - Ask Fable one bounded question about assumptions, options and how to test them.
-  Astra makes the decision.
+  The orchestrator makes the decision.
 - On Claude Code with Opus 5.6, use native computer use when enabled. For
   isolated Chrome profiles or other harnesses, follow `codex-delegation`. Its
   scripts use Terra 6.1 for simple reads and Sol 6.1 for consequential or long
